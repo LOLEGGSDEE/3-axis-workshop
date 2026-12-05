@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Three Axis Customization | DualShock 4 Mod Configurator</title>
 <style>
 :root{--bg:#e4e8ee;--panel:#f3f5f8;--ink:#171a21;--muted:#5d6574;--line:#c5ccd7;--accent:#2f5bff;--ok:#1d8a52;
@@ -69,7 +69,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
 <body>
 <header>
   <h1>Three Axis Customization</h1>
-  <p>Customizing builds for the PS4 DualShock 4. Pick your parts step by step. Your build and total price update on the right. Send the finished order to the workshop when you're done.</p>
+  <p>Customizing builds for the PS4 DualShock 4. Pick your parts step by step. Your build and total price update on the right. Send the finished order to the workshop when you’re done.</p>
 </header>
 
 <div class="layout">
@@ -99,38 +99,28 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
 <footer>Prices shown are placeholders and may change. Hosted on GitHub Pages.</footer>
 
 <script>
-/* ============ EDIT THIS SECTION: shop info, parts, and prices (USD) ============ */
 const SHOP = { name:"Three Axis Customization", email:"you@example.com", contact:"your_handle", freeShipOver:200 };
 
-const sw = (id, label) => [
-  {id:id+"_sw",t:label+" switch type",req:true,opts:[
-    {id:"small",n:"Small tactile switch",p:11},{id:"hot",n:"Hot-swap large switch",p:21,d:"Comes with TTC Gold + Azure Dragon, or bring your own."},
-    {id:"mod",n:"Switch module",p:17},{id:"pad",n:"Original rubber pad",p:1.5}]},
-  {id:id+"_f",t:"Actuation force",opts:[65,90,120,160].map(g=>({id:"g"+g,n:g+"g",p:0}))},
-  {id:id+"_c",t:"Button color",opts:[{id:"blk",n:"Black",p:0},{id:"wht",n:"White",p:0},{id:"orig",n:"Original",p:0}]}
-];
 const rearQty = c => +(c.sel.pad||"n0").slice(1);
 const shoulderKeys = c => ({b2:2,b4:4}[c.sel.bsh]||0);
 const STEPS = [
  {t:"Mainboard",s:"Choose the mainboard for your DualShock 4. Required.",g:[
   {id:"board",t:"Board",req:true,opts:[
-   {id:"stock",n:"Stock",p:60,d:"Keep the original DS4 mainboard."},
-   {id:"fb8k",n:"DS4 Firebird A",p:209,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons, analog triggers and capacitive touch sensing (no rumble). Includes a USB-C daughter board and back shell sanding."},
-   {id:"fb1k",n:"DS4 Firebird 1K",p:199,d:"1K polling rate, 12-bit sticks, 8 customizable back buttons, analog triggers and rumble (no capacitive touch sensing). Includes a USB-C daughter board and back shell sanding."},
-   {id:"hs1",n:"DS4 HyperStrike 1",p:189,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a USB-C daughter board and back shell sanding."},
-   {id:"hs2",n:"DS4 HyperStrike 2",p:209,d:"8K polling rate, 16-bit sticks, 8 customizable back buttons, analog triggers, rumble and gyro. Touchpad optional. Includes a USB-C daughter board and back shell sanding."},
-   {id:"sui",n:"DS4 Sui",p:189,d:"8K polling rate, 14-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a USB-C daughter board and back shell sanding."},
-   {id:"own",n:"Send in board",p:20,d:"Bring your own board. Used (non-new) boards carry a $20 handling fee."}]}]},
+   {id:"stock",n:"Stock",p:42,d:"Keep the original DS4 mainboard."},
+   {id:"fb8k",n:"DS4 Firebird A",p:146,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons, analog triggers and capacitive touch sensing (no rumble). Includes a USB-C daughter board and back shell sanding."},
+   {id:"fb1k",n:"DS4 Firebird 1K",p:139,d:"1K polling rate, 12-bit sticks, 8 customizable back buttons, analog triggers and rumble (no capacitive touch sensing). Includes a USB-C daughter board and back shell sanding."},
+   {id:"hs1",n:"DS4 HyperStrike 1",p:132,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a USB-C daughter board and back shell sanding."},
+   {id:"hs2",n:"DS4 HyperStrike 2",p:146,d:"8K polling rate, 16-bit sticks, 8 customizable back buttons, analog triggers, rumble and gyro. Touchpad optional. Includes a USB-C daughter board and back shell sanding."},
+   {id:"sui",n:"DS4 Sui",p:132,d:"8K polling rate, 14-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a USB-C daughter board and back shell sanding."},
+   {id:"own",n:"Send in board",p:14,d:"Bring your own board. Used (non-new) boards carry a $14 handling fee."}]}]},
  {t:"Shell",s:"Choose the front and back shell.",g:[
   {id:"shell_f",t:"Front shell",req:true,opts:[
    {id:"std",n:"Stock",p:0,colors:["Black","White"]},
-   {id:"theme",n:"Themed Shell",p:20,img:""},
    {id:"soft",n:"Soft Touch",p:20,colors:["White","Black"]},
    {id:"pom",n:"POM Ring Shell",p:30,img:""},
    {id:"own",n:"Bring your own shell",p:0}]},
   {id:"shell_b",t:"Back shell",req:true,opts:[
    {id:"std",n:"Stock",p:0,colors:["Black","White"]},
-   {id:"theme",n:"Plastic Back Shell",p:10,img:"",d:"Plastic shell, no soft-touch coating. Comes with a USB-C port, so no extra selection is needed."},
    {id:"soft",n:"Soft Touch Shell",p:10,colors:["White","Black"],d:"Does not include a USB-C port."},
    {id:"tex",n:"Texture Back Shell",p:15,colors:["Black"]},
    {id:"own",n:"Bring your own shell",p:0}]}]},
@@ -143,7 +133,7 @@ const STEPS = [
    opts:[{id:"yes",n:"Yes",p:0},{id:"no",n:"No",p:0}]},
   {id:"tpad",t:"Touchpad",
    show:c=>["fb8k","hs2"].includes(c.sel.board),
-   opts:[{id:"yes",n:"Capacitive touchpad",p:20,d:"Enables touch input on the touchpad (swiping and tapping) using the board's capacitive touch sensing."}]},
+   opts:[{id:"yes",n:"Capacitive touchpad",p:20,d:"Enables touch input on the touchpad (swiping and tapping) using the board’s capacitive touch sensing."}]},
   {id:"tpsw",t:"Touchpad click switch",req:true,opts:[
    {id:"stock",n:"Stock",p:0},
    {id:"mouse",n:"Fast Trigger",p:20}]},
@@ -176,13 +166,13 @@ const STEPS = [
    {id:"ds13",n:"DS13MAX Stick",p:7.5,d:"Slightly lighter damping, about 20% below stock ALPS, with even resistance around the center."},
    {id:"js13",n:"JS13PRO+ Stick",p:7.5,d:"Slightly firmer damping, close to stock ALPS, with slight variation in resistance around the center."}]},
   {id:"tension_l",t:"Left stick tension",show:c=>!!c.sel.stick_l,opts:
-   [{id:"d0",n:"Original tension",p:0}].concat([10,20,25,30,40,50].map(v=>({id:"d"+v,n:"-"+v+"%",p:10})))},
+   [{id:"d0",n:"Stock",p:0}].concat([20,30,40].map(v=>({id:"d"+v,n:"-"+v+"%",p:10})))},
   {id:"stick_r",t:"Right stick",req:true,opts:[
    {id:"alps",n:"Stock ALPS Stick",p:0},
    {id:"ds13",n:"DS13MAX Stick",p:7.5,d:"Slightly lighter damping, about 20% below stock ALPS, with even resistance around the center."},
    {id:"js13",n:"JS13PRO+ Stick",p:7.5,d:"Slightly firmer damping, close to stock ALPS, with slight variation in resistance around the center."}]},
   {id:"tension_r",t:"Right stick tension",show:c=>!!c.sel.stick_r,opts:
-   [{id:"d0",n:"Original tension",p:0}].concat([10,20,25,30,40,50].map(v=>({id:"d"+v,n:"-"+v+"%",p:10})))},
+   [{id:"d0",n:"Stock",p:0}].concat([20,30,40].map(v=>({id:"d"+v,n:"-"+v+"%",p:10})))},
   {id:"caps",t:"Stick caps",req:true,opts:[
    {id:"stock",n:"Stock",p:0},
    {id:"lj",n:"Lead Joy Magic Cap 2.0",p:25},
@@ -204,7 +194,6 @@ const STEPS = [
    {id:"b2",n:"2-key butterfly micro-switch shoulder buttons",p:30,show:c=>rearQty(c)+2<=6},
    {id:"b4",n:"4-key butterfly micro-switch shoulder buttons",p:60,show:c=>rearQty(c)+4<=6}]}]}
 ];
-/* ================================================================ */
 
 const sel = {}, colors = {};
 let cur = 0;
@@ -310,4 +299,3 @@ render();
 </script>
 </body>
 </html>
-
