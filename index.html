@@ -88,6 +88,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
       <button class="btn ghost" id="handle" style="color:#fff;border-color:#4a5166">Copy contact</button>
     </div>
     <div id="toast" role="status"></div>
+    <div id="paypal-btn" style="margin-top:12px"></div>
   </aside>
 </div>
 
@@ -98,8 +99,9 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
 </section>
 <footer>Prices shown are placeholders and may change. Hosted on GitHub Pages.</footer>
 
+<script src="https://www.paypal.com/sdk/js?client-id=Ac4PgONpbNZsxup1tp9MADe8ETSnoY7N1j1_hNbXFNdVmRrFUJGumbMex7XnB2Gd6TEVMpqX6zTVt4ho&currency=USD&intent=capture"></script>
 <script>
-const SHOP = { name:"Three Axis Workshop", email:"you@example.com", contact:"your_handle", freeShipOver:200 };
+const SHOP = { name:"Three Axis Workshop", email:"ozisanchensou@gmail.com", contact:"ozisanchensou@gmail.com", freeShipOver:200 };
 
 const rearQty = c => +(c.sel.pad||"n0").slice(1);
 const shoulderKeys = c => ({b2:2,b4:4}[c.sel.bsh]||0);
@@ -296,6 +298,40 @@ $("#copy").onclick = ()=>{
 };
 $("#handle").onclick = ()=>copy(SHOP.contact,"Contact copied.");
 render();
+
+if (window.paypal) {
+  paypal.Buttons({
+    style: { layout: "vertical", shape: "rect", label: "pay" },
+    createOrder: (data, actions) => {
+      const { L, total } = renderSummary();
+      if (!L.length || !STEPS.every((_, i) => stepDone(i))) {
+        toast("Finish all required steps first.");
+        return Promise.reject(new Error("Incomplete build"));
+      }
+      return actions.order.create({
+        purchase_units: [{
+          description: `${SHOP.name} DS4 build (${L.length} items)`.slice(0, 127),
+          amount: { currency_code: "USD", value: total.toFixed(2) }
+        }]
+      });
+    },
+    onApprove: (data, actions) =>
+      actions.order.capture().then(async (d) => {
+        const { L, total } = renderSummary();
+        const note = $("#notes").value.trim();
+        const txt = `[DualShock 4 Mod Order - PAID]\nPayPal order: ${d.id}\n`
+          + L.map(l => `- ${l.label}: ${l.p ? fmt(l.p) : "Free"}`).join("\n")
+          + `\nTotal paid: ${fmt(total)}`
+          + (note ? `\nNotes: ${note}` : "");
+        try { await navigator.clipboard.writeText(txt); } catch (e) {}
+        $("#toast").textContent = "Payment received. Your order was copied. Please send it to the workshop with your PayPal order number: " + d.id;
+      }),
+    onError: (err) => {
+      if (String(err).includes("Incomplete build")) return;
+      toast("Payment failed. You have not been charged. Please try again.");
+    }
+  }).render("#paypal-btn");
+}
 </script>
 </body>
 </html>
