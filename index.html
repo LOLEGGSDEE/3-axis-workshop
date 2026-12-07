@@ -53,7 +53,7 @@ button{font:inherit;cursor:pointer}
 .empty{color:#8b95aa;font-size:14px;padding:6px 0}
 .total{display:flex;justify-content:space-between;align-items:baseline;margin:12px 0}
 .total b{font-size:30px}
-textarea{width:100%;min-height:62px;border-radius:8px;border:1px solid #3a4053;background:#1f2330;color:#fff;font:inherit;padding:8px;resize:vertical}
+
 .sum .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .sum .btn{padding:10px 14px;font-size:14px}
 #toast{font-size:13px;color:#9fe3b8;min-height:20px;margin-top:8px}
@@ -81,8 +81,8 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
     <h3>Your build <span id="count" style="font-weight:400;color:#8b95aa"></span></h3>
     <ul id="list"></ul>
     <div class="total"><span>Estimated total</span><b id="total">$0</b></div>
-    <label for="notes" style="font-size:13px;color:#c5ccd7">Notes (DS4 model number, re-mod details, requests)</label>
-    <textarea id="notes"></textarea>
+
+
     <div class="row">
       <button class="btn pri" id="copy">Copy order</button>
       <button class="btn ghost" id="handle" style="color:#fff;border-color:#4a5166">Copy contact</button>
@@ -292,8 +292,8 @@ const copy = async (txt,ok) => { try{ await navigator.clipboard.writeText(txt); 
 $("#copy").onclick = ()=>{
   const {L,total}=renderSummary();
   if(!L.length) return toast("Pick at least one item first.");
-  const note=$("#notes").value.trim();
-  copy(`[DualShock 4 Mod Order]\n`+L.map(l=>`- ${l.label}: ${l.p?fmt(l.p):"Free"}`).join("\n")+`\nEstimated total: ${fmt(total)}`+(note?`\nNotes: ${note}`:""),
+
+  copy(`[DualShock 4 Mod Order]\n`+L.map(l=>`- ${l.label}: ${l.p?fmt(l.p):"Free"}`).join("\n")+`\nEstimated total: ${fmt(total)}`+,
        "Order copied. Send it to the workshop.");
 };
 $("#handle").onclick = ()=>copy(SHOP.contact,"Contact copied.");
@@ -318,11 +318,11 @@ if (window.paypal) {
     onApprove: (data, actions) =>
       actions.order.capture().then(async (d) => {
         const { L, total } = renderSummary();
-        const note = $("#notes").value.trim();
+
         const txt = `[DualShock 4 Mod Order - PAID]\nPayPal order: ${d.id}\n`
           + L.map(l => `- ${l.label}: ${l.p ? fmt(l.p) : "Free"}`).join("\n")
           + `\nTotal paid: ${fmt(total)}`
-          + (note ? `\nNotes: ${note}` : "");
+          ;
         try { await navigator.clipboard.writeText(txt); } catch (e) {}
         $("#toast").textContent = "Payment received. Your order was copied. Please send it to the workshop with your PayPal order number: " + d.id;
       }),
