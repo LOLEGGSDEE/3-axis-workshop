@@ -114,7 +114,7 @@ const STEPS = [
    {id:"hs1",n:"DS4 HyperStrike 1",p:120,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a USB-C daughter board and back shell sanding."},
    {id:"hs2",n:"DS4 HyperStrike 2",p:130,d:"8K polling rate, 16-bit sticks, 8 customizable back buttons, analog triggers, rumble and gyro. Touchpad optional. Includes a USB-C daughter board and back shell sanding."},
    {id:"sui",n:"DS4 Sui",p:100,d:"8K polling rate, 14-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a USB-C daughter board and back shell sanding."},
-   {id:"own",n:"Send in board",p:16,d:"Bring your own board. Used (non-new) boards carry a $16 handling fee."}]}]},
+]}]},
  {t:"Shell",s:"Choose the front and back shell.",g:[
   {id:"shell_f",t:"Front shell",req:true,opts:[
    {id:"std",n:"Stock",p:0,colors:["Black","White"]},
@@ -131,7 +131,7 @@ const STEPS = [
    show:c=>c.sel.board==="stock"&&c.sel.shell_b!=="theme",
    opts:[{id:"yes",n:"USB-C port",p:15,d:"Replaces the micro-USB port."}]},
   {id:"rumble",t:"Remove rumble",req:true,
-   show:c=>["stock","fb1k","hs2","own"].includes(c.sel.board),
+   show:c=>["stock","fb1k","hs2"].includes(c.sel.board),
    opts:[{id:"yes",n:"Yes",p:0},{id:"no",n:"No",p:0}]},
   {id:"tpad",t:"Touchpad",
    show:c=>["fb8k","hs2"].includes(c.sel.board),
