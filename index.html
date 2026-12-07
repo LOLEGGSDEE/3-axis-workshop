@@ -34,9 +34,9 @@ legend{font-weight:700;padding:0;margin-bottom:2px}
 .opt .n{display:flex;justify-content:space-between;gap:8px;font-weight:700}
 .opt .p{color:var(--accent);white-space:nowrap}
 .opt .d{display:block;font-size:13px;color:var(--muted);margin-top:4px}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.chip{font:inherit;font-size:13px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
-.chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+
+
 .nav{display:flex;justify-content:space-between;gap:10px;margin-top:6px}
 button{font:inherit;cursor:pointer}
 .btn{border:0;border-radius:10px;padding:11px 20px;font-weight:700;background:var(--ink);color:#fff}
@@ -150,13 +150,13 @@ const STEPS = [
  {t:"Face buttons",s:"Choose the face button setup.",g:[
   {id:"fbtn",t:"Face buttons",req:true,opts:[
    {id:"stock",n:"Stock",p:0},
-   {id:"mouse",n:"Fast Trigger",p:20}]},
-  {id:"fbtn_c",t:"Button color",opts:[{id:"wht",n:"White",p:0},{id:"blk",n:"Black",p:0}]}]},
+   {id:"mouse",n:"Smart Trigger",p:25}]},
+  ]},
  {t:"D-Pad",s:"Choose the D-Pad setup.",g:[
   {id:"dpbtn",t:"D-Pad",req:true,opts:[
    {id:"stock",n:"Stock",p:0},
-   {id:"mouse",n:"Fast Trigger",p:20}]},
-  {id:"dpbtn_c",t:"Button color",opts:[{id:"wht",n:"White",p:0},{id:"blk",n:"Black",p:0}]}]},
+   {id:"mouse",n:"Smart Trigger",p:25}]},
+  ]},
  {t:"Analog sticks",s:"Choose the left and right stick separately, each with its own tension, plus caps.",g:[
   {id:"stick_l",t:"Left stick",req:true,opts:[
    {id:"alps",n:"Stock ALPS Stick",p:0},
@@ -192,7 +192,7 @@ const STEPS = [
    {id:"b4",n:"4-key butterfly micro-switch shoulder buttons",p:60,show:c=>rearQty(c)+4<=6}]}]}
 ];
 
-const sel = {}, colors = {};
+const sel = {};
 let cur = 0;
 const $ = s => document.querySelector(s);
 const fmt = n => "$" + (Number.isInteger(n) ? n : n.toFixed(2));
@@ -226,7 +226,7 @@ function renderStage(){
       h += `<div><button class="opt" aria-pressed="${on}" data-g="${g.id}" data-o="${o.id}">
         ${o.img?`<img src="${o.img}" alt="${o.n}">`:""}<span class="n"><span>${o.n}</span><span class="p">${o.p?"+"+fmt(o.p):"Free"}</span></span>
         ${descOf(o)?`<span class="d">${descOf(o)}</span>`:""}</button>`;
-      if(on && o.colors) h += `<div class="chips">`+o.colors.map(c=>`<button class="chip" aria-pressed="${colors[g.id]===c}" data-g="${g.id}" data-c="${c}">${c}</button>`).join("")+`</div>`;
+
       h += `</div>`;
     });
     h += `</div></fieldset>`;
@@ -244,8 +244,8 @@ function lines(){
     if(!visible(g)) return;
     picked(g).forEach(id=>{
       const o = g.opts.find(x=>x.id===id); if(!o) return;
-      const c = o.colors && colors[g.id] ? ` (${colors[g.id]})` : "";
-      out.push({g:g.id,o:id,label:`${g.t}: ${o.n}${c}`,p:o.p});
+
+      out.push({g:g.id,o:id,label:`${g.t}: ${o.n}`,p:o.p});
     });
   });
   return out;
@@ -265,14 +265,14 @@ document.addEventListener("click",e=>{
   if(d.s!==undefined){ cur=+d.s; renderStage(); return; }
   if(d.rm){ const [g,o]=d.rm.split("|"); const gr=GROUPS.find(x=>x.id===g);
     if(gr.multi) sel[g]=sel[g].filter(x=>x!==o); else delete sel[g]; render(); return; }
-  if(d.c){ colors[d.g]=d.c; renderStage(); renderSummary(); return; }
+
   if(d.o){
     const g = GROUPS.find(x=>x.id===d.g), on = picked(g).includes(d.o);
     if(g.multi){ let a = on ? sel[g.id].filter(x=>x!==d.o) : (sel[g.id]||[]).concat(d.o); if(g.max) while(a.length>g.max(ctx())) a.shift(); sel[g.id]=a; }
     else if(on){ if(!isReq(g)) delete sel[g.id]; }
     else sel[g.id]=d.o;
-    const opt = g.opts.find(x=>x.id===d.o);
-    if(!on && opt.colors) colors[g.id]=opt.colors[0];
+
+
     render(); return;
   }
   if(t.id==="prev"){ cur--; renderStage(); scrollTo({top:0}); }
