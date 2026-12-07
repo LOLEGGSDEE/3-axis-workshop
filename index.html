@@ -293,8 +293,7 @@ $("#copy").onclick = ()=>{
   const {L,total}=renderSummary();
   if(!L.length) return toast("Pick at least one item first.");
 
-  copy(`[DualShock 4 Mod Order]\n`+L.map(l=>`- ${l.label}: ${l.p?fmt(l.p):"Free"}`).join("\n")+`\nEstimated total: ${fmt(total)}`+,
-       "Order copied. Send it to the workshop.");
+  copy(`[DualShock 4 Mod Order]\n`+L.map(l=>`- ${l.label}: ${l.p?fmt(l.p):"Free"}`).join("\n")+`\nEstimated total: ${fmt(total)}`,"Order copied. Send it to the workshop.");
 };
 $("#handle").onclick = ()=>copy(SHOP.contact,"Contact copied.");
 render();
