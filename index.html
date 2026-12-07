@@ -85,7 +85,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
     <label class="currency-picker" for="currency">Display currency
       <select id="currency" aria-label="Display currency"><option value="USD">USD</option><option value="CAD">CAD</option></select>
     </label>
-    <p class="currency-note" id="currency-note">Loading exchange rates; approximate amounts shown meanwhile. PayPal checkout remains in USD.</p>
+    <p class="currency-note" id="currency-note">Loading exchange rates; approximate amounts shown meanwhile. CAD amounts are rounded to the nearest dollar. PayPal checkout remains in USD.</p>
     <ul id="list"></ul>
     <div class="total"><span>Estimated total</span><b id="total">$0</b></div>
 
@@ -202,7 +202,8 @@ const CURRENCY_SYMBOLS = {USD:"$",CAD:"CA$"};
 let currency = "USD";
 const formatAmount = n => Number.isInteger(n) ? String(n) : n.toFixed(2);
 const fmtUSD = n => "$" + formatAmount(Number(n));
-const fmt = n => CURRENCY_SYMBOLS[currency] + formatAmount(Math.round(Number(n)*EXCHANGE_RATES[currency]*100)/100);
+const roundCurrency = n => currency==="CAD" ? Math.round(n) : Math.round(n*100)/100;
+const fmt = n => CURRENCY_SYMBOLS[currency] + formatAmount(roundCurrency(Number(n)*EXCHANGE_RATES[currency]));
 const ctx = () => ({sel});
 const GROUPS = STEPS.flatMap((s,i)=>s.g.map(g=>({...g,step:i})));
 const visible = g => (!g.show || g.show(ctx())) && visOpts(g).length>0;
@@ -261,7 +262,8 @@ function renderSummary(){
   const L = lines(), total = L.reduce((a,b)=>a+b.p,0);
   $("#count").textContent = L.length ? `(${L.length} items)` : "";
   $("#list").innerHTML = L.length ? L.map(l=>`<li><span>${l.label}</span><span>${l.p?fmt(l.p):"Free"} <button data-rm="${l.g}|${l.o}" aria-label="Remove">×</button></span></li>`).join("") : `<li class="empty">Nothing selected yet.</li>`;
-  $("#total").textContent = fmt(total);
+  const displayTotal = currency==="CAD" ? L.reduce((sum,l)=>sum+roundCurrency(l.p*EXCHANGE_RATES[currency]),0) : total*EXCHANGE_RATES[currency];
+  $("#total").textContent = CURRENCY_SYMBOLS[currency]+formatAmount(roundCurrency(displayTotal));
   return {L,total};
 }
 function render(){ prune(); renderStage(); renderSummary(); }
@@ -274,11 +276,11 @@ async function loadExchangeRates(){
     const rateRows = Array.isArray(data) ? data : [];
     if(typeof rateDate!=="string" || rateDate.length!==10 || rateDate[4]!=="-" || rateDate[7]!=="-" || !["CAD"].every(code=>Number.isFinite(rates[code])&&rates[code]>0)) throw new Error("Exchange rate response is invalid.");
     Object.assign(EXCHANGE_RATES,rates);
-    $("#currency-note").textContent="Reference rates dated "+rateDate+". PayPal checkout remains in USD.";
+    $("#currency-note").textContent="Reference rates dated "+rateDate+". CAD amounts are rounded to the nearest dollar. PayPal checkout remains in USD.";
     renderStage(); renderSummary();
   } catch(error) {
     console.warn("Could not load live exchange rates; approximate rates are being used.",error);
-    $("#currency-note").textContent="Live exchange rates are unavailable; approximate rates are shown. PayPal checkout remains in USD.";
+    $("#currency-note").textContent="Live exchange rates are unavailable; approximate rates are shown. CAD amounts are rounded to the nearest dollar. PayPal checkout remains in USD.";
   }
 }
 
