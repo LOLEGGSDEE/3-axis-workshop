@@ -83,7 +83,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
   <aside class="sum" aria-label="Your build">
     <h3>Your build <span id="count" style="font-weight:400;color:#8b95aa"></span></h3>
     <label class="currency-picker" for="currency">Display currency
-      <select id="currency" aria-label="Display currency"><option value="USD">USD</option><option value="EUR">EUR</option><option value="CAD">CAD</option><option value="CNY">CNY</option></select>
+      <select id="currency" aria-label="Display currency"><option value="USD">USD</option><option value="CAD">CAD</option></select>
     </label>
     <p class="currency-note" id="currency-note">Loading exchange rates; approximate amounts shown meanwhile. PayPal checkout remains in USD.</p>
     <ul id="list"></ul>
@@ -103,7 +103,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
 </section>
 <footer>Prices shown are placeholders and may change. Hosted on GitHub Pages.</footer>
 
-<script src="https://www.paypal.com/sdk/js?client-id=Ac4PgONpbNZsxup1tp9MADe8ETSnoY7N1j1_hNbXFNdVmRrFUJGumbMex7XnB2Gd6TEVMpqX6zTVt4ho&currency=USD&intent=capture"></script>
+<script src="https://www.paypal.com/sdk/js?client-id=Ac4PgONpbNZsxup1tp9MADe8ETSnoY7N1j1_hNbXFNdVmRrFUJGumbMex7XnB2Gd6TEVMpqX6zTVt4ho&currency=USD&intent=capture&disable-funding=paylater"></script>
 <script>
 const SHOP = { name:"Three Axis Workshop", email:"ozisanchensou@gmail.com", contact:"ozisanchensou@gmail.com", freeShipOver:200 };
 
@@ -197,8 +197,8 @@ const STEPS = [
 const sel = {};
 let cur = 0;
 const $ = s => document.querySelector(s);
-const EXCHANGE_RATES = {USD:1,EUR:0.92426,CAD:1.4255,CNY:6.6626};
-const CURRENCY_SYMBOLS = {USD:"$",EUR:"\u20ac",CAD:"CA$",CNY:"CN\u00a5"};
+const EXCHANGE_RATES = {USD:1,CAD:1.4255};
+const CURRENCY_SYMBOLS = {USD:"$",CAD:"CA$"};
 let currency = "USD";
 const formatAmount = n => Number.isInteger(n) ? String(n) : n.toFixed(2);
 const fmtUSD = n => "$" + formatAmount(Number(n));
@@ -268,11 +268,11 @@ function render(){ prune(); renderStage(); renderSummary(); }
 $("#currency").addEventListener("change",e=>{currency=e.target.value;renderStage();renderSummary();});
 async function loadExchangeRates(){
   try {
-    const response = await fetch("https://api.frankfurter.dev/v2/rates?base=USD&quotes=EUR,CAD,CNY",{cache:"no-store"});
+    const response = await fetch("https://api.frankfurter.dev/v2/rates?base=USD&quotes=CAD",{cache:"no-store"});
     if(!response.ok) throw new Error("Exchange rate request failed ("+response.status+").");
     const data = await response.json();
     const rateRows = Array.isArray(data) ? data : [];
-    if(typeof rateDate!=="string" || rateDate.length!==10 || rateDate[4]!=="-" || rateDate[7]!=="-" || !["EUR","CAD","CNY"].every(code=>Number.isFinite(rates[code])&&rates[code]>0)) throw new Error("Exchange rate response is invalid.");
+    if(typeof rateDate!=="string" || rateDate.length!==10 || rateDate[4]!=="-" || rateDate[7]!=="-" || !["CAD"].every(code=>Number.isFinite(rates[code])&&rates[code]>0)) throw new Error("Exchange rate response is invalid.");
     Object.assign(EXCHANGE_RATES,rates);
     $("#currency-note").textContent="Reference rates dated "+rateDate+". PayPal checkout remains in USD.";
     renderStage(); renderSummary();
