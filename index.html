@@ -101,7 +101,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
 const SHOP = { name:"Three Axis Workshop", email:"ozisanchensou@gmail.com", contact:"ozisanchensou@gmail.com", freeShipOver:200 };
 
 const rearQty = c => +(c.sel.pad||"n0").slice(1);
-const shoulderKeys = c => ({b2:2,b4:4}[c.sel.bsh]||0);
+
 const STEPS = [
  {t:"Mainboard",s:"Choose the mainboard for your DualShock 4. Required.",g:[
   {id:"board",t:"Board",req:true,opts:[
@@ -176,20 +176,15 @@ const STEPS = [
    {id:"zd",n:"ZD Stick",p:25}]}]},
  {t:"Rear button",s:"Choose how many rear buttons you want and where they go.",g:[
   {id:"pad",t:"Rear Button Quantity",req:true,
-   note:"A maximum of 6 keys can be mapped in total (rear buttons + extra shoulder buttons), for example 4 + 2 or 2 + 4.",
-   opts:["None","One","Two","Three","Four","Five","Six"].map((n,i)=>({id:"n"+i,n,p:15*i,show:c=>i+shoulderKeys(c)<=6}))},
-  {id:"padpos",t:"Rear button positions",multi:true,show:c=>!!c.sel.pad&&c.sel.pad!=="n0",
+   note:"Choose up to 6 rear buttons.",
+   opts:["None","One","Two","Three","Four","Five","Six"].map((n,i)=>({id:"n"+i,n,p:15*i}))},
+  {id:"padpos",t:"Rear Button Position",multi:true,show:c=>!!c.sel.pad&&c.sel.pad!=="n0",
    max:c=>rearQty(c),
    note:"Choose a position for each rear button, using the numbers in the photo.",
    img:"paddle-positions.png",
    opts:[{id:"pos3",n:"Position 3 (left inner)",p:0},{id:"pos4",n:"Position 4 (right inner)",p:0},
          {id:"pos5",n:"Position 5 (left outer)",p:0},{id:"pos6",n:"Position 6 (right outer)",p:0},
-         {id:"pos7",n:"Position 7 (left grip)",p:0},{id:"pos8",n:"Position 8 (right grip)",p:0}]},
-  {id:"bsh",t:"Extra shoulder buttons",
-   note:"A maximum of 6 keys can be mapped in total. Options that would go over 6 are hidden.",
-   opts:[
-   {id:"b2",n:"2-key butterfly micro-switch shoulder buttons",p:30,show:c=>rearQty(c)+2<=6},
-   {id:"b4",n:"4-key butterfly micro-switch shoulder buttons",p:60,show:c=>rearQty(c)+4<=6}]}]}
+         {id:"pos7",n:"Position 7 (left grip)",p:0},{id:"pos8",n:"Position 8 (right grip)",p:0}]},]}
 ];
 
 const sel = {};
