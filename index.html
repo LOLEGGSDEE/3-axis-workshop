@@ -54,8 +54,8 @@ button{font:inherit;cursor:pointer}
 .total{display:flex;justify-content:space-between;align-items:baseline;margin:12px 0}
 .total b{font-size:30px}
 
-.sum .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-.sum .btn{padding:10px 14px;font-size:14px}
+
+
 #toast{font-size:13px;color:#9fe3b8;min-height:20px;margin-top:8px}
 .faq{max-width:1200px;margin:0 auto;padding:0 20px 44px}
 details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:8px}
@@ -83,10 +83,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
     <div class="total"><span>Estimated total</span><b id="total">$0</b></div>
 
 
-    <div class="row">
-      <button class="btn pri" id="copy">Copy order</button>
-      <button class="btn ghost" id="handle" style="color:#fff;border-color:#4a5166">Copy contact</button>
-    </div>
+    
     <div id="toast" role="status"></div>
     <div id="paypal-btn" style="margin-top:12px"></div>
   </aside>
@@ -290,14 +287,7 @@ document.addEventListener("click",e=>{
 });
 
 const toast = m => { $("#toast").textContent=m; setTimeout(()=>$("#toast").textContent="",2500); };
-const copy = async (txt,ok) => { try{ await navigator.clipboard.writeText(txt); toast(ok); }catch(e){ toast("Copy failed. Please copy it manually."); } };
-$("#copy").onclick = ()=>{
-  const {L,total}=renderSummary();
-  if(!L.length) return toast("Pick at least one item first.");
 
-  copy(`[DualShock 4 Mod Order]\n`+L.map(l=>`- ${l.label}: ${l.p?fmt(l.p):"Free"}`).join("\n")+`\nEstimated total: ${fmt(total)}`,"Order copied. Send it to the workshop.");
-};
-$("#handle").onclick = ()=>copy(SHOP.contact,"Contact copied.");
 render();
 
 if (window.paypal) {
