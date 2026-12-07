@@ -133,13 +133,13 @@ const STEPS = [
    opts:[{id:"yes",n:"Capacitive touchpad",p:20,d:"Enables touch input on the touchpad (swiping and tapping) using the board’s capacitive touch sensing."}]},
   {id:"tpsw",t:"Touchpad click switch",req:true,opts:[
    {id:"stock",n:"Stock",p:0},
-   {id:"mouse",n:"Fast Trigger",p:20}]},
+   {id:"mouse",n:"Smart Trigger",p:10}]},
   {id:"menusw",t:"Share&Option",req:true,opts:[
    {id:"stock",n:"Stock",p:0},
-   {id:"mouse",n:"Fast Trigger",p:30}]},
+   {id:"mouse",n:"Smart Trigger",p:10}]},
   {id:"pssw",t:"PS button switch",req:true,opts:[
    {id:"stock",n:"Stock",p:0},
-   {id:"mouse",n:"Fast Trigger",p:20}]}]},
+   {id:"mouse",n:"Smart Trigger",p:10}]}]},
  {t:"Trigger & bumper",s:"Choose the trigger and bumper setup.",g:[
   {id:"trg",t:"Trigger",req:true,opts:[
    {id:"stock",n:"Stock",p:0,show:c=>!["hs1","sui"].includes(c.sel.board)},
