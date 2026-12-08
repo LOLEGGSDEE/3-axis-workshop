@@ -5,5 +5,5 @@ workers_dev = true
 
 [vars]
 SITE_ORIGIN = "https://loleggsdee.github.io"
-SITE_URL = "https://loleggsdee.github.io/3-axis-workshop/"
+SITE_URL = "https://loleggsdee.github.io/3axiscontroller/"
 SHIPPING_COUNTRIES = "CA,US"

@@ -4,7 +4,7 @@ import worker from "./index.mjs";
 
 const env = {
   SITE_ORIGIN: "https://loleggsdee.github.io",
-  SITE_URL: "https://loleggsdee.github.io/3-axis-workshop/",
+  SITE_URL: "https://loleggsdee.github.io/3axiscontroller/",
   SHIPPING_COUNTRIES: "CA,US",
   STRIPE_SECRET_KEY: "sk_test_example"
 };
@@ -65,6 +65,8 @@ test("creates a CAD Checkout Session from server-priced selections", async (t) =
   assert.equal(stripeBody.get("line_items[0][price_data][unit_amount]"), "17100");
   assert.equal(stripeBody.get("line_items[0][price_data][product_data][name]"), "Board: DS4 HyperStrike 1");
   assert.equal(stripeBody.get("line_items[1][price_data][unit_amount]"), "2100");
+  assert.equal(stripeBody.get("success_url"), `${env.SITE_URL}?paid=1&session_id={CHECKOUT_SESSION_ID}`);
+  assert.equal(stripeBody.get("cancel_url"), `${env.SITE_URL}?canceled=1`);
   assert.equal(stripeBody.get("metadata[selection_02]"), "Front shell: OEM Black");
   assert.equal(stripeBody.get("metadata[selection_03]"), "Front shell color: Black");
   assert.equal(stripeBody.get("metadata[selection_04]"), "Back shell: OEM Black");
