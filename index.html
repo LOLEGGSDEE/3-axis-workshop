@@ -61,6 +61,9 @@ button{font:inherit;cursor:pointer}
 .currency-note{margin:0 0 12px;color:#aeb8ca;font-size:12px;line-height:1.4}
 .btn.stripe{width:100%;margin-top:10px;background:#635bff}
 .payment-note{font-size:12px;color:#aeb8ca;margin:6px 0 0}
+.banner{max-width:1200px;margin:12px auto 0;padding:12px 16px;border-radius:12px;font-weight:600}
+.banner.ok{background:#dff3e7;color:#14633b;border:1px solid #9bd3b2}
+.banner.warn{background:#fdf0d8;color:#7a4b00;border:1px solid #ecc880}
 
 
 
@@ -79,6 +82,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
   <h1>Three Axis Workshop</h1>
   <p>Customizing builds for the PS4 DualShock 4. Pick your parts step by step. Your build and total price update on the right.</p>
 </header>
+<div id="pay-banner"></div>
 
 <div class="layout">
   <div>
@@ -115,7 +119,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
 <script src="https://www.paypal.com/sdk/js?client-id=BAAZ-h20VJmdKE98IkcHpQv3eo57D8-ONdmIHnjFXa-COEn5r_ZP2bdOaqOJKCS9eOnsU0jbYLyyOWAK-o&currency=CAD&intent=capture&disable-funding=paylater"></script>
 <script>
 const SHOP = { name:"Three Axis Workshop", email:"ozisanchensou@gmail.com", contact:"ozisanchensou@gmail.com", freeShipOver:200 };
-const STRIPE_CHECKOUT_ENDPOINT = "";
+const STRIPE_CHECKOUT_ENDPOINT = "https://ds4.hommy205103.workers.dev";
 
 const rearQty = c => +(c.sel.pad||"n0").slice(1);
 
@@ -326,6 +330,18 @@ const toast = m => { $("#toast").textContent=m; setTimeout(()=>$("#toast").textC
 
 render();
 loadExchangeRates();
+
+// Message shown after returning from Stripe Checkout
+(function(){
+  const q = new URLSearchParams(location.search);
+  const box = $("#pay-banner");
+  if(q.get("paid")==="1"){
+    box.innerHTML = '<div class="banner ok">Payment received. Thank you! We will message you to confirm your final configuration.</div>';
+  } else if(q.get("canceled")==="1"){
+    box.innerHTML = '<div class="banner warn">Payment was canceled. You have not been charged. Your build is still here if you want to try again.</div>';
+  }
+  if(q.has("paid") || q.has("canceled")) history.replaceState(null,"",location.pathname);
+})();
 
 if (window.paypal) {
   paypal.Buttons({
