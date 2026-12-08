@@ -86,9 +86,9 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
   <aside class="sum" aria-label="Your build">
     <h3>Your build <span id="count" style="font-weight:400;color:#8b95aa"></span></h3>
     <label class="currency-picker" for="currency">Display currency
-      <select id="currency" aria-label="Display currency"><option value="USD">USD</option><option value="CAD">CAD</option></select>
+      <select id="currency" aria-label="Display currency"><option value="USD">USD</option><option value="CAD" selected>CAD</option></select>
     </label>
-    <p class="currency-note" id="currency-note">Loading exchange rates; approximate amounts shown meanwhile. CAD amounts are rounded to the nearest dollar. PayPal checkout remains in USD.</p>
+    <p class="currency-note" id="currency-note">Loading exchange rates; approximate amounts shown meanwhile. CAD amounts are rounded to the nearest dollar. PayPal charges in CAD.</p>
     <ul id="list"></ul>
     <div class="total"><span>Estimated total</span><b id="total">$0</b></div>
 
@@ -106,7 +106,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
 </section>
 <footer>Prices shown are placeholders and may change. Hosted on GitHub Pages.</footer>
 
-<script src="https://www.paypal.com/sdk/js?client-id=Ac4PgONpbNZsxup1tp9MADe8ETSnoY7N1j1_hNbXFNdVmRrFUJGumbMex7XnB2Gd6TEVMpqX6zTVt4ho&currency=USD&intent=capture&disable-funding=paylater"></script>
+<script src="https://www.paypal.com/sdk/js?client-id=Ac4PgONpbNZsxup1tp9MADe8ETSnoY7N1j1_hNbXFNdVmRrFUJGumbMex7XnB2Gd6TEVMpqX6zTVt4ho&currency=CAD&intent=capture&disable-funding=paylater"></script>
 <script>
 const SHOP = { name:"Three Axis Workshop", email:"ozisanchensou@gmail.com", contact:"ozisanchensou@gmail.com", freeShipOver:200 };
 
@@ -202,9 +202,11 @@ let cur = 0;
 const $ = s => document.querySelector(s);
 const EXCHANGE_RATES = {USD:1,CAD:1.4255};
 const CURRENCY_SYMBOLS = {USD:"$",CAD:"CA$"};
-let currency = "USD";
+let currency = "CAD";
 const formatAmount = n => Number.isInteger(n) ? String(n) : n.toFixed(2);
-const fmtUSD = n => "$" + formatAmount(Number(n));
+const roundCAD = n => Math.round(Number(n)*EXCHANGE_RATES.CAD);
+const formatCADAmount = n => CURRENCY_SYMBOLS.CAD + formatAmount(Number(n));
+const fmtCAD = n => formatCADAmount(roundCAD(n));
 const roundCurrency = n => currency==="CAD" ? Math.round(n) : Math.round(n*100)/100;
 const fmt = n => CURRENCY_SYMBOLS[currency] + formatAmount(roundCurrency(Number(n)*EXCHANGE_RATES[currency]));
 const ctx = () => ({sel});
@@ -277,13 +279,16 @@ async function loadExchangeRates(){
     if(!response.ok) throw new Error("Exchange rate request failed ("+response.status+").");
     const data = await response.json();
     const rateRows = Array.isArray(data) ? data : [];
+    const rates = {};
+    rateRows.forEach(row=>{if(row.base==="USD") rates[row.quote]=row.rate;});
+    const rateDate = rateRows.length ? rateRows[0].date : "";
     if(typeof rateDate!=="string" || rateDate.length!==10 || rateDate[4]!=="-" || rateDate[7]!=="-" || !["CAD"].every(code=>Number.isFinite(rates[code])&&rates[code]>0)) throw new Error("Exchange rate response is invalid.");
     Object.assign(EXCHANGE_RATES,rates);
-    $("#currency-note").textContent="Reference rates dated "+rateDate+". CAD amounts are rounded to the nearest dollar. PayPal checkout remains in USD.";
+    $("#currency-note").textContent="Reference rates dated "+rateDate+". CAD amounts are rounded to the nearest dollar. PayPal charges in CAD.";
     renderStage(); renderSummary();
   } catch(error) {
     console.warn("Could not load live exchange rates; approximate rates are being used.",error);
-    $("#currency-note").textContent="Live exchange rates are unavailable; approximate rates are shown. CAD amounts are rounded to the nearest dollar. PayPal checkout remains in USD.";
+    $("#currency-note").textContent="Live exchange rates are unavailable; approximate rates are shown. CAD amounts are rounded to the nearest dollar. PayPal charges in CAD.";
   }
 }
 
@@ -319,7 +324,7 @@ if (window.paypal) {
   paypal.Buttons({
     style: { layout: "vertical", shape: "rect", label: "pay" },
     createOrder: (data, actions) => {
-      const { L, total } = renderSummary();
+      const { L } = renderSummary();
       if (!L.length || !STEPS.every((_, i) => stepDone(i))) {
         toast("Finish all required steps first.");
         return Promise.reject(new Error("Incomplete build"));
@@ -327,16 +332,17 @@ if (window.paypal) {
       const items = L.map(l => ({
         name: l.label.slice(0, 127),
         quantity: "1",
-        unit_amount: { currency_code: "USD", value: l.p.toFixed(2) }
+        unit_amount: { currency_code: "CAD", value: roundCAD(l.p).toFixed(2) }
       }));
+      const cadTotal = items.reduce((sum, item) => sum + Number(item.unit_amount.value), 0);
       return actions.order.create({
         purchase_units: [{
           description: `${SHOP.name} DS4 build (${L.length} items)`.slice(0, 127),
           amount: {
-            currency_code: "USD",
-            value: total.toFixed(2),
+            currency_code: "CAD",
+            value: cadTotal.toFixed(2),
             breakdown: {
-              item_total: { currency_code: "USD", value: total.toFixed(2) }
+              item_total: { currency_code: "CAD", value: cadTotal.toFixed(2) }
             }
           },
           items
@@ -345,11 +351,12 @@ if (window.paypal) {
     },
     onApprove: (data, actions) =>
       actions.order.capture().then(async (d) => {
-        const { L, total } = renderSummary();
+        const { L } = renderSummary();
+        const cadTotal = L.reduce((sum, l) => sum + roundCAD(l.p), 0);
 
         const txt = `[DualShock 4 Mod Order - PAID]\nPayPal order: ${d.id}\n`
-          + L.map(l => `- ${l.label}: ${l.p ? fmtUSD(l.p) : "Free"}`).join("\n")
-          + `\nTotal paid: ${fmtUSD(total)}`
+          + L.map(l => `- ${l.label}: ${l.p ? fmtCAD(l.p) : "Free"}`).join("\n")
+          + `\nTotal paid: ${formatCADAmount(cadTotal)}`
           ;
         try { await navigator.clipboard.writeText(txt); } catch (e) {}
         $("#toast").textContent = "Payment received. Your order was copied. Please send it to the workshop with your PayPal order number: " + d.id;
