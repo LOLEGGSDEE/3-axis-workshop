@@ -151,6 +151,8 @@ const STEPS = [
   {id:"tpad",t:"Touchpad",
    show:c=>["fb8k","hs2"].includes(c.sel.board),
    opts:[{id:"yes",n:"Capacitive touchpad",p:29,d:"Enables touch input on the touchpad (swiping and tapping)."}]},
+  {id:"test_item",t:"Test item",opts:[
+   {id:"one_cent",n:"Payment test item",p:0.01,d:"One-cent payment test item; no controller will be shipped."}]},
   {id:"tpsw",t:"Touchpad click switch",req:true,opts:[
    {id:"stock",n:"Stock",p:0},
    {id:"mouse",n:"Smart Trigger",p:14}]},
@@ -273,6 +275,7 @@ function lines(){
   });
   return out;
 }
+const isPaymentTestOrder = L => L.length===1&&L[0].g==="test_item"&&L[0].o==="one_cent";
 function renderSummary(){
   const L = lines(), total = L.reduce((a,b)=>a+b.p,0);
   $("#count").textContent = L.length ? `(${L.length} items)` : "";
@@ -350,7 +353,7 @@ async function mountPayPal(){
     style: { layout: "vertical", shape: "rect", label: "pay" },
     createOrder: (data, actions) => {
       const { L } = renderSummary();
-      if (!L.length || !STEPS.every((_, i) => stepDone(i))) {
+      if (!L.length || (!isPaymentTestOrder(L) && !STEPS.every((_, i) => stepDone(i)))) {
         toast("Finish all required steps first.");
         return Promise.reject(new Error("Incomplete build"));
       }
@@ -362,7 +365,9 @@ async function mountPayPal(){
       const total = (items.reduce((sum, item) => sum + cents(Number(item.unit_amount.value)), 0) / 100).toFixed(2);
       return actions.order.create({
         purchase_units: [{
-          description: `${SHOP.name} DS4 build (${L.length} items)`.slice(0, 127),
+          description: (isPaymentTestOrder(L)
+            ? `${SHOP.name} one-cent payment test`
+            : `${SHOP.name} DS4 build (${L.length} items)`).slice(0, 127),
           amount: {
             currency_code: cur,
             value: total,
@@ -380,13 +385,16 @@ async function mountPayPal(){
     onApprove: (data, actions) =>
       actions.order.capture().then(async (d) => {
         const { L } = renderSummary();
+        const testOrder = isPaymentTestOrder(L);
         const sym = CURRENCY_SYMBOLS[cur];
         const total = L.reduce((sum, l) => sum + cents(unitPrice(cur, l.p)), 0) / 100;
-        const txt = `[DualShock 4 Mod Order - PAID via PayPal]\nPayPal order: ${d.id}\nCurrency: ${cur}\n`
+        const txt = `[${testOrder ? "Payment Test" : "DualShock 4 Mod Order"} - PAID via PayPal]\nPayPal order: ${d.id}\nCurrency: ${cur}\n`
           + L.map(l => `- ${l.label}: ${l.p ? sym + formatAmount(unitPrice(cur, l.p)) : "Free"}`).join("\n")
           + `\nTotal paid: ${sym}${total.toFixed(2)}`;
         try { await navigator.clipboard.writeText(txt); } catch (e) {}
-        $("#toast").textContent = "Payment received. Your order was copied. Please send it to the workshop with your PayPal order number: " + d.id;
+        $("#toast").textContent = testOrder
+          ? "One-cent payment test complete. No controller will be shipped."
+          : "Payment received. Your order was copied. Please send it to the workshop with your PayPal order number: " + d.id;
       }),
     onError: (err) => {
       if (String(err).includes("Incomplete build")) return;
@@ -401,6 +409,10 @@ if (STRIPE_CHECKOUT_ENDPOINT) {
   $("#stripe-checkout").addEventListener("click", async () => {
     const button = $("#stripe-checkout");
     const { L } = renderSummary();
+    if (isPaymentTestOrder(L)) {
+      toast("Stripe cannot process a CA$0.01-only payment. Use PayPal to test this item.");
+      return;
+    }
     if (!L.length || !STEPS.every((_, i) => stepDone(i))) {
       toast("Finish all required steps first.");
       return;

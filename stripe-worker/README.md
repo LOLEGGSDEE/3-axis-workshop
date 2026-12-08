@@ -13,7 +13,7 @@ The GitHub Pages site is static, so the Stripe secret key must stay in this Clou
 
 The Worker currently collects shipping addresses for Canada and the United States. Update `SHIPPING_COUNTRIES` in `wrangler.toml` before testing other destinations. No shipping charge is added.
 
-The Worker creates a Checkout Session in the requested currency. CAD prices use the current USD-to-CAD reference rate and round each option to the nearest whole CAD dollar; USD prices use the server-side USD catalog. Paid options appear as Stripe line items; the full selected configuration, including free/default choices, is saved to Checkout Session and PaymentIntent metadata.
+The Worker creates a Checkout Session in the requested currency. CAD prices use the current USD-to-CAD reference rate and round each option to the nearest whole CAD dollar; USD prices use the server-side USD catalog. The optional payment test item is fixed at CA$0.01, but Stripe does not accept a one-cent-only payment; use PayPal to buy it by itself. Paid options appear as Stripe line items; the full selected configuration, including free/default choices, is saved to Checkout Session and PaymentIntent metadata.
 
 OEM front and back shell colors may be provided by clients that support color selection; shell colors are free, and the Worker rejects color selections when the corresponding shell is not OEM. The published configurator uses the default black OEM shells without separate color selections.
 

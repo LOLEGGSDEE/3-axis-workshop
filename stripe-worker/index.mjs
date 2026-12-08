@@ -40,6 +40,9 @@ const CATALOG = {
   tpad: {
     yes: { name: "Touchpad: Capacitive touchpad", usd: 20 }
   },
+  test_item: {
+    one_cent: { name: "Payment test item", usd: 0.01, cadCents: 1 }
+  },
   tpsw: {
     stock: { name: "Touchpad click switch: Stock", usd: 0 },
     mouse: { name: "Touchpad click switch: Smart Trigger", usd: 10 }
@@ -165,6 +168,14 @@ function validateSelections(selections) {
     products.push(product);
   }
 
+  if (
+    selections.length === 1 &&
+    selections[0].group === "test_item" &&
+    selections[0].option === "one_cent"
+  ) {
+    return products;
+  }
+
   for (const group of REQUIRED_GROUPS) {
     if (!selected.has(group)) throw new RequestError(400, "Complete all required selections first.");
   }
@@ -237,6 +248,9 @@ function addMetadata(params, products, rate) {
 }
 
 async function createCheckoutSession(products, env, currency) {
+  if (products.length === 1 && products[0].cadCents === 1) {
+    throw new RequestError(400, "Stripe cannot process a one-cent-only payment. Use PayPal to purchase the test item.");
+  }
   const rate = await getCadRate();
   const params = new URLSearchParams();
   params.set("mode", "payment");
@@ -247,7 +261,7 @@ async function createCheckoutSession(products, env, currency) {
     .map((product) => ({
       product,
       unitAmount: currency === "CAD"
-        ? Math.round(product.usd * rate) * 100
+        ? (product.cadCents ?? Math.round(product.usd * rate) * 100)
         : Math.round(product.usd * 100)
     }))
     .filter((item) => item.unitAmount > 0);

@@ -79,6 +79,44 @@ test("creates a CAD Checkout Session from server-priced selections", async (t) =
   assert.equal(stripeBody.get("shipping_address_collection[allowed_countries][1]"), "US");
 });
 
+test("prices the payment test item at one cent in CAD", async (t) => {
+  const originalFetch = globalThis.fetch;
+  let stripeBody;
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.startsWith("https://api.frankfurter.dev/")) {
+      return Response.json([{ base: "USD", quote: "CAD", rate: 1.4255, date: "2026-12-07" }]);
+    }
+    stripeBody = new URLSearchParams(init.body);
+    return Response.json({ url: "https://checkout.stripe.com/c/pay/cs_test_one_cent" });
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+
+  const selections = [...validSelections(), { group: "test_item", option: "one_cent" }];
+  const response = await worker.fetch(request({ selections }), env);
+  assert.equal(response.status, 200);
+
+  let testItem;
+  for (let index = 0; stripeBody.has(`line_items[${index}][quantity]`); index += 1) {
+    const prefix = `line_items[${index}]`;
+    if (stripeBody.get(`${prefix}[price_data][product_data][name]`) === "Payment test item") {
+      testItem = {
+        currency: stripeBody.get(`${prefix}[price_data][currency]`),
+        unitAmount: stripeBody.get(`${prefix}[price_data][unit_amount]`)
+      };
+    }
+  }
+  assert.deepEqual(testItem, { currency: "cad", unitAmount: "1" });
+});
+
+test("directs one-cent-only Stripe orders to PayPal", async () => {
+  const response = await worker.fetch(request({
+    selections: [{ group: "test_item", option: "one_cent" }]
+  }), env);
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /one-cent-only payment.*PayPal/);
+});
+
 test("records selected OEM shell colors as free Checkout metadata", async (t) => {
   const originalFetch = globalThis.fetch;
   let stripeBody;
