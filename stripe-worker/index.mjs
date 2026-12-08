@@ -206,23 +206,28 @@ function addMetadata(params, products, rate) {
   });
 }
 
-async function createCheckoutSession(products, env) {
+async function createCheckoutSession(products, env, currency) {
   const rate = await getCadRate();
   const params = new URLSearchParams();
   params.set("mode", "payment");
-  params.set("success_url", `${env.SITE_URL}?stripe=success&session_id={CHECKOUT_SESSION_ID}`);
-  params.set("cancel_url", `${env.SITE_URL}?stripe=cancel`);
+  params.set("success_url", `${env.SITE_URL}?paid=1&session_id={CHECKOUT_SESSION_ID}`);
+  params.set("cancel_url", `${env.SITE_URL}?canceled=1`);
 
   const paidProducts = products
-    .map((product) => ({ product, cadWhole: Math.round(product.usd * rate) }))
-    .filter((item) => item.cadWhole > 0);
+    .map((product) => ({
+      product,
+      unitAmount: currency === "CAD"
+        ? Math.round(product.usd * rate) * 100
+        : Math.round(product.usd * 100)
+    }))
+    .filter((item) => item.unitAmount > 0);
   if (paidProducts.length === 0) throw new RequestError(400, "Order total must be greater than zero.");
 
-  paidProducts.forEach(({ product, cadWhole }, index) => {
+  paidProducts.forEach(({ product, unitAmount }, index) => {
     const prefix = `line_items[${index}]`;
     params.set(`${prefix}[quantity]`, "1");
-    params.set(`${prefix}[price_data][currency]`, "cad");
-    params.set(`${prefix}[price_data][unit_amount]`, String(cadWhole * 100));
+    params.set(`${prefix}[price_data][currency]`, currency.toLowerCase());
+    params.set(`${prefix}[price_data][unit_amount]`, String(unitAmount));
     params.set(`${prefix}[price_data][product_data][name]`, product.name.slice(0, 127));
   });
 
@@ -277,8 +282,9 @@ export default {
       return jsonResponse(404, { error: "Not found." }, origin);
     }
 
-    if (typeof env.STRIPE_SECRET_KEY !== "string" || !env.STRIPE_SECRET_KEY.startsWith("sk_test_")) {
-      return jsonResponse(503, { error: "Stripe Test mode is not configured." }, origin);
+    if (typeof env.STRIPE_SECRET_KEY !== "string" ||
+        (!env.STRIPE_SECRET_KEY.startsWith("sk_test_") && !env.STRIPE_SECRET_KEY.startsWith("sk_live_"))) {
+      return jsonResponse(503, { error: "Stripe is not configured." }, origin);
     }
 
     let body;
@@ -290,7 +296,8 @@ export default {
 
     try {
       const products = validateSelections(body.selections);
-      const checkoutUrl = await createCheckoutSession(products, env);
+      const currency = body.currency === "USD" ? "USD" : "CAD";
+      const checkoutUrl = await createCheckoutSession(products, env, currency);
       return jsonResponse(200, { url: checkoutUrl }, origin);
     } catch (error) {
       if (error instanceof RequestError) {

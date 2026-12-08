@@ -92,9 +92,9 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
   <aside class="sum" aria-label="Your build">
     <h3>Your build <span id="count" style="font-weight:400;color:#8b95aa"></span></h3>
     <label class="currency-picker" for="currency">Display currency
-      <select id="currency" aria-label="Display currency"><option value="USD">USD</option><option value="CAD" selected>CAD</option></select>
+      <select id="currency" aria-label="Display currency"><option value="USD" selected>USD</option><option value="CAD">CAD</option></select>
     </label>
-    <p class="currency-note" id="currency-note">Loading exchange rates; approximate amounts shown meanwhile. CAD amounts are rounded to the nearest dollar. Payments are charged in CAD.</p>
+    <p class="currency-note" id="currency-note">CAD prices use a fixed rate of 1 USD = 1.4255 CAD, rounded to the nearest dollar per item. You pay in the currency selected here.</p>
     <ul id="list"></ul>
     <div class="total"><span>Estimated total</span><b id="total">$0</b></div>
 
@@ -104,7 +104,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
     <div id="paypal-btn" style="margin-top:12px"></div>
     <div id="stripe-checkout-wrap" hidden>
       <button class="btn stripe" id="stripe-checkout" type="button">Pay with Card (Stripe)</button>
-      <p class="payment-note">Secure card payment by Stripe. Charged in CAD.</p>
+      <p class="payment-note" id="stripe-note">Secure card payment by Stripe. Charged in USD.</p>
     </div>
   </aside>
 </div>
@@ -116,7 +116,6 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
 </section>
 <footer>Prices shown are placeholders and may change. Hosted on GitHub Pages.</footer>
 
-<script src="https://www.paypal.com/sdk/js?client-id=BAAZ-h20VJmdKE98IkcHpQv3eo57D8-ONdmIHnjFXa-COEn5r_ZP2bdOaqOJKCS9eOnsU0jbYLyyOWAK-o&currency=CAD&intent=capture&disable-funding=paylater"></script>
 <script>
 const SHOP = { name:"Three Axis Workshop", email:"ozisanchensou@gmail.com", contact:"ozisanchensou@gmail.com", freeShipOver:200 };
 const STRIPE_CHECKOUT_ENDPOINT = "https://ds4.hommy205103.workers.dev/create-checkout-session";
@@ -213,7 +212,7 @@ let cur = 0;
 const $ = s => document.querySelector(s);
 const EXCHANGE_RATES = {USD:1,CAD:1.4255};
 const CURRENCY_SYMBOLS = {USD:"$",CAD:"CA$"};
-let currency = "CAD";
+let currency = "USD";
 const formatAmount = n => Number.isInteger(n) ? String(n) : n.toFixed(2);
 const roundCAD = n => Math.round(Number(n)*EXCHANGE_RATES.CAD);
 const formatCADAmount = n => CURRENCY_SYMBOLS.CAD + formatAmount(Number(n));
@@ -283,25 +282,13 @@ function renderSummary(){
   return {L,total};
 }
 function render(){ prune(); renderStage(); renderSummary(); }
-$("#currency").addEventListener("change",e=>{currency=e.target.value;renderStage();renderSummary();});
-async function loadExchangeRates(){
-  try {
-    const response = await fetch("https://api.frankfurter.dev/v2/rates?base=USD&quotes=CAD",{cache:"no-store"});
-    if(!response.ok) throw new Error("Exchange rate request failed ("+response.status+").");
-    const data = await response.json();
-    const rateRows = Array.isArray(data) ? data : [];
-    const rates = {};
-    rateRows.forEach(row=>{if(row.base==="USD") rates[row.quote]=row.rate;});
-    const rateDate = rateRows.length ? rateRows[0].date : "";
-    if(typeof rateDate!=="string" || rateDate.length!==10 || rateDate[4]!=="-" || rateDate[7]!=="-" || !["CAD"].every(code=>Number.isFinite(rates[code])&&rates[code]>0)) throw new Error("Exchange rate response is invalid.");
-    Object.assign(EXCHANGE_RATES,rates);
-    $("#currency-note").textContent="Reference rates dated "+rateDate+". CAD amounts are rounded to the nearest dollar. Payments are charged in CAD.";
-    renderStage(); renderSummary();
-  } catch(error) {
-    console.warn("Could not load live exchange rates; approximate rates are being used.",error);
-    $("#currency-note").textContent="Live exchange rates are unavailable; approximate rates are shown. CAD amounts are rounded to the nearest dollar. Payments are charged in CAD.";
-  }
+function updateCurrencyUI(){
+  $("#stripe-note").textContent = "Secure card payment by Stripe. Charged in " + currency + ".";
 }
+$("#currency").addEventListener("change",e=>{
+  currency=e.target.value;
+  renderStage(); renderSummary(); updateCurrencyUI(); mountPayPal();
+});
 
 document.addEventListener("click",e=>{
   const t = e.target.closest("button"); if(!t) return;
@@ -329,22 +316,45 @@ document.addEventListener("click",e=>{
 const toast = m => { $("#toast").textContent=m; setTimeout(()=>$("#toast").textContent="",2500); };
 
 render();
-loadExchangeRates();
+updateCurrencyUI();
 
 // Message shown after returning from Stripe Checkout
 (function(){
   const q = new URLSearchParams(location.search);
   const box = $("#pay-banner");
-  if(q.get("stripe")==="success"){
+  if(q.get("paid")==="1"){
     box.innerHTML = '<div class="banner ok">Payment received. Thank you! We will message you to confirm your final configuration.</div>';
-  } else if(q.get("stripe")==="cancel"){
+  } else if(q.get("canceled")==="1"){
     box.innerHTML = '<div class="banner warn">Payment was canceled. You have not been charged. Your build is still here if you want to try again.</div>';
   }
-  if(q.has("stripe")) history.replaceState(null,"",location.pathname);
+  if(q.has("paid") || q.has("canceled")) history.replaceState(null,"",location.pathname);
 })();
 
-if (window.paypal) {
-  paypal.Buttons({
+const PAYPAL_CLIENT_ID = "BAAZ-h20VJmdKE98IkcHpQv3eo57D8-ONdmIHnjFXa-COEn5r_ZP2bdOaqOJKCS9eOnsU0jbYLyyOWAK-o";
+const unitPrice = (cur, p) => cur==="CAD" ? Math.round(Number(p)*EXCHANGE_RATES.CAD) : Math.round(Number(p)*100)/100;
+const cents = n => Math.round(n*100);
+
+// The PayPal SDK is tied to one currency per load, so each currency gets its own namespace.
+function loadPayPal(cur){
+  return new Promise((resolve,reject)=>{
+    const ns = "paypal_" + cur;
+    if (window[ns]) return resolve(window[ns]);
+    const el = document.createElement("script");
+    el.src = "https://www.paypal.com/sdk/js?client-id=" + PAYPAL_CLIENT_ID + "&currency=" + cur + "&intent=capture&disable-funding=paylater";
+    el.setAttribute("data-namespace", ns);
+    el.onload = () => window[ns] ? resolve(window[ns]) : reject(new Error("PayPal SDK missing"));
+    el.onerror = () => reject(new Error("PayPal SDK failed to load"));
+    document.head.appendChild(el);
+  });
+}
+let ppToken = 0;
+async function mountPayPal(){
+  const cur = currency, token = ++ppToken;
+  $("#paypal-btn").innerHTML = "";
+  let pp;
+  try { pp = await loadPayPal(cur); } catch (err) { console.warn(err); return; }
+  if (token !== ppToken) return;
+  pp.Buttons({
     style: { layout: "vertical", shape: "rect", label: "pay" },
     createOrder: (data, actions) => {
       const { L } = renderSummary();
@@ -355,18 +365,16 @@ if (window.paypal) {
       const items = L.map(l => ({
         name: l.label.slice(0, 127),
         quantity: "1",
-        unit_amount: { currency_code: "CAD", value: roundCAD(l.p).toFixed(2) }
+        unit_amount: { currency_code: cur, value: unitPrice(cur, l.p).toFixed(2) }
       }));
-      const cadTotal = items.reduce((sum, item) => sum + Number(item.unit_amount.value), 0);
+      const total = (items.reduce((sum, item) => sum + cents(Number(item.unit_amount.value)), 0) / 100).toFixed(2);
       return actions.order.create({
         purchase_units: [{
           description: `${SHOP.name} DS4 build (${L.length} items)`.slice(0, 127),
           amount: {
-            currency_code: "CAD",
-            value: cadTotal.toFixed(2),
-            breakdown: {
-              item_total: { currency_code: "CAD", value: cadTotal.toFixed(2) }
-            }
+            currency_code: cur,
+            value: total,
+            breakdown: { item_total: { currency_code: cur, value: total } }
           },
           items
         }]
@@ -375,12 +383,11 @@ if (window.paypal) {
     onApprove: (data, actions) =>
       actions.order.capture().then(async (d) => {
         const { L } = renderSummary();
-        const cadTotal = L.reduce((sum, l) => sum + roundCAD(l.p), 0);
-
-        const txt = `[DualShock 4 Mod Order - PAID]\nPayPal order: ${d.id}\n`
-          + L.map(l => `- ${l.label}: ${l.p ? fmtCAD(l.p) : "Free"}`).join("\n")
-          + `\nTotal paid: ${formatCADAmount(cadTotal)}`
-          ;
+        const sym = CURRENCY_SYMBOLS[cur];
+        const total = L.reduce((sum, l) => sum + cents(unitPrice(cur, l.p)), 0) / 100;
+        const txt = `[DualShock 4 Mod Order - PAID via PayPal]\nPayPal order: ${d.id}\nCurrency: ${cur}\n`
+          + L.map(l => `- ${l.label}: ${l.p ? sym + formatAmount(unitPrice(cur, l.p)) : "Free"}`).join("\n")
+          + `\nTotal paid: ${sym}${total.toFixed(2)}`;
         try { await navigator.clipboard.writeText(txt); } catch (e) {}
         $("#toast").textContent = "Payment received. Your order was copied. Please send it to the workshop with your PayPal order number: " + d.id;
       }),
@@ -390,6 +397,7 @@ if (window.paypal) {
     }
   }).render("#paypal-btn");
 }
+mountPayPal();
 
 if (STRIPE_CHECKOUT_ENDPOINT) {
   $("#stripe-checkout-wrap").hidden = false;
@@ -406,7 +414,7 @@ if (STRIPE_CHECKOUT_ENDPOINT) {
       const response = await fetch(STRIPE_CHECKOUT_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ selections: L.map(l => ({ group: l.g, option: l.o })) })
+        body: JSON.stringify({ currency, selections: L.map(l => ({ group: l.g, option: l.o })) })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not start Stripe Checkout.");

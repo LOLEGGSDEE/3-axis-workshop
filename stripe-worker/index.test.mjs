@@ -72,13 +72,22 @@ test("rejects cross-origin calls", async () => {
   assert.equal(response.status, 403);
 });
 
-test("rejects live keys while this integration is in Test mode", async () => {
+test("accepts live keys when a live Stripe account is configured", async (t) => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.startsWith("https://api.frankfurter.dev/")) {
+      return Response.json([{ base: "USD", quote: "CAD", rate: 1.4255, date: "2026-12-07" }]);
+    }
+    return Response.json({ url: "https://checkout.stripe.com/c/pay/cs_live_example" });
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+
   const response = await worker.fetch(request({ selections: validSelections() }), {
     ...env,
-    STRIPE_SECRET_KEY: "sk_live_never-allowed"
+    STRIPE_SECRET_KEY: "sk_live_example"
   });
-  assert.equal(response.status, 503);
-  assert.match((await response.json()).error, /Test mode/);
+  assert.equal(response.status, 200);
 });
 
 test("rejects out-of-stock boards and invalid rear-position counts", async () => {
