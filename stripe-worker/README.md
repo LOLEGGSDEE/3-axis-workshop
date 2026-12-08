@@ -1,0 +1,20 @@
+# Stripe Checkout (Test mode)
+
+The GitHub Pages site is static, so the Stripe secret key must stay in this Cloudflare Worker and must never be added to `index.html` or committed to Git. This Worker accepts only `sk_test_` keys and calculates prices from its server-side catalog; it does not trust prices sent by the browser.
+
+## Deploy the Worker
+
+1. Sign in to Cloudflare with Wrangler: `npx wrangler login`.
+2. In Stripe Dashboard, enable **Test mode** and copy the test secret key (`sk_test_...`).
+3. Store it as a Worker secret (Wrangler will prompt for the value): `npx wrangler secret put STRIPE_SECRET_KEY --config stripe-worker/wrangler.toml`.
+4. Deploy: `npx wrangler deploy --config stripe-worker/wrangler.toml`.
+5. Wrangler prints a `workers.dev` URL. The checkout endpoint is that URL plus `/create-checkout-session`.
+6. Put that endpoint URL in `STRIPE_CHECKOUT_ENDPOINT` in `index.html`, then publish the site. The Stripe button remains hidden until that endpoint is configured.
+
+The Worker currently collects shipping addresses for Canada and the United States. Update `SHIPPING_COUNTRIES` in `wrangler.toml` before testing other destinations. No shipping charge is added.
+
+The Worker creates a CAD Checkout Session using the current USD-to-CAD reference rate and rounds each option to the nearest whole CAD dollar, matching the configurator. Paid options appear as Stripe line items; the full selected configuration, including free/default choices, is saved to Checkout Session and PaymentIntent metadata.
+
+## Test
+
+Run the local Worker tests with `node --test stripe-worker/index.test.mjs`. The tests mock Stripe and the exchange-rate service; they do not create a real Checkout Session.

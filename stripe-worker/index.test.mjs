@@ -1,0 +1,97 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import worker from "./index.mjs";
+
+const env = {
+  SITE_ORIGIN: "https://loleggsdee.github.io",
+  SITE_URL: "https://loleggsdee.github.io/3-axis-workshop/",
+  SHIPPING_COUNTRIES: "CA,US",
+  STRIPE_SECRET_KEY: "sk_test_example"
+};
+
+function validSelections() {
+  return [
+    { group: "board", option: "hs1" },
+    { group: "shell_f", option: "std" },
+    { group: "shell_b", option: "std" },
+    { group: "tpsw", option: "stock" },
+    { group: "menusw", option: "stock" },
+    { group: "pssw", option: "stock" },
+    { group: "trg", option: "fast" },
+    { group: "bmp", option: "stock" },
+    { group: "fbtn", option: "stock" },
+    { group: "dpbtn", option: "stock" },
+    { group: "stick_l", option: "alps" },
+    { group: "stick_r", option: "alps" },
+    { group: "caps", option: "stock" },
+    { group: "pad", option: "n0" }
+  ];
+}
+
+function request(body, origin = env.SITE_ORIGIN) {
+  return new Request("https://worker.example/create-checkout-session", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+}
+
+test("creates a CAD Checkout Session from server-priced selections", async (t) => {
+  const originalFetch = globalThis.fetch;
+  let stripeBody;
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.startsWith("https://api.frankfurter.dev/")) {
+      return Response.json([{ base: "USD", quote: "CAD", rate: 1.4255, date: "2026-12-07" }]);
+    }
+    assert.equal(url, "https://api.stripe.com/v1/checkout/sessions");
+    assert.equal(init.method, "POST");
+    assert.equal(init.headers.Authorization, "Bearer sk_test_example");
+    stripeBody = new URLSearchParams(init.body);
+    return Response.json({ url: "https://checkout.stripe.com/c/pay/cs_test_example" });
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+
+  const response = await worker.fetch(request({ selections: validSelections() }), env);
+  const result = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(result.url, "https://checkout.stripe.com/c/pay/cs_test_example");
+  assert.equal(stripeBody.get("mode"), "payment");
+  assert.equal(stripeBody.get("line_items[0][price_data][currency]"), "cad");
+  assert.equal(stripeBody.get("line_items[0][price_data][unit_amount]"), "17100");
+  assert.equal(stripeBody.get("line_items[0][price_data][product_data][name]"), "Board: DS4 HyperStrike 1");
+  assert.equal(stripeBody.get("line_items[1][price_data][unit_amount]"), "2100");
+  assert.equal(stripeBody.get("metadata[selection_02]"), "Front shell: OEM Black (Default)");
+  assert.equal(stripeBody.get("metadata[selection_07]"), "Trigger: Smart Trigger");
+  assert.equal(stripeBody.get("shipping_address_collection[allowed_countries][0]"), "CA");
+  assert.equal(stripeBody.get("shipping_address_collection[allowed_countries][1]"), "US");
+});
+
+test("rejects cross-origin calls", async () => {
+  const response = await worker.fetch(request({ selections: validSelections() }, "https://evil.example"), env);
+  assert.equal(response.status, 403);
+});
+
+test("rejects live keys while this integration is in Test mode", async () => {
+  const response = await worker.fetch(request({ selections: validSelections() }), {
+    ...env,
+    STRIPE_SECRET_KEY: "sk_live_never-allowed"
+  });
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error, /Test mode/);
+});
+
+test("rejects out-of-stock boards and invalid rear-position counts", async () => {
+  const outOfStock = validSelections().map((item) =>
+    item.group === "board" ? { group: "board", option: "fb8k" } : item
+  );
+  const stockResponse = await worker.fetch(request({ selections: outOfStock }), env);
+  assert.equal(stockResponse.status, 409);
+
+  const missingPosition = validSelections().map((item) =>
+    item.group === "pad" ? { group: "pad", option: "n1" } : item
+  );
+  const positionResponse = await worker.fetch(request({ selections: missingPosition }), env);
+  assert.equal(positionResponse.status, 400);
+  assert.match((await positionResponse.json()).error, /rear position/);
+});
