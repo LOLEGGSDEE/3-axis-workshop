@@ -92,18 +92,18 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
   </div>
   <aside class="sum" aria-label="Your build">
     <h3>Your build <span id="count" style="font-weight:400;color:#8b95aa"></span></h3>
-    <p class="currency-note" id="currency-note">All prices and payments are in USD. Shipping is billed separately after your build is finished.</p>
+    <p class="currency-note" id="currency-note">All prices and payments are in CAD. Shipping is billed separately after your build is finished.</p>
     <ul id="list"></ul>
     <div class="total"><span>Estimated total</span><b id="total">$0</b></div>
 
 
     
-    <p class="ship-note">Shipping is not included. After your build is finished we will contact you to pay shipping. Free shipping on orders over US$250 (Canada) or US$300 (US).</p>
+    <p class="ship-note">Shipping is not included. After your build is finished we will contact you to pay shipping. Free shipping on orders over CA$350 (Canada) or CA$425 (US).</p>
     <div id="toast" role="status"></div>
     <div id="paypal-btn" style="margin-top:12px"></div>
     <div id="stripe-checkout-wrap" hidden>
       <button class="btn stripe" id="stripe-checkout" type="button">Pay with Card (Stripe)</button>
-      <p class="payment-note" id="stripe-note">Secure card payment by Stripe. Priced in USD; your local currency may be shown at checkout.</p>
+      <p class="payment-note" id="stripe-note">Secure card payment by Stripe. Priced in CAD; your local currency may be shown at checkout.</p>
     </div>
   </aside>
 </div>
@@ -111,93 +111,93 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
 <section class="faq">
   <details><summary>Turnaround time</summary><p>Builds are done in order of booking. When your turn comes we message you to confirm the final configuration, then ship within 2 weeks of your confirmation.</p></details>
   
-  <details><summary>Shipping</summary><p>We ship to Canada and the US. Your payment now covers the build only. When your controller is finished and packed, we contact you to pay shipping, then ship it with tracking. Shipping is free for orders over US$250 in Canada and over US$300 in the US. Orders to the US may be subject to US import duties and taxes. These are not included in the price and are the customer's responsibility.</p></details>
+  <details><summary>Shipping</summary><p>We ship to Canada and the US. Your payment now covers the build only. When your controller is finished and packed, we contact you to pay shipping, then ship it with tracking. Shipping is free for orders over CA$350 in Canada and over CA$425 in the US. Orders to the US may be subject to US import duties and taxes. These are not included in the price and are the customer's responsibility.</p></details>
   <details><summary>Warranty</summary><p>3-month warranty on the whole controller.</p></details>
 </section>
 <footer>Prices shown are placeholders and may change. Hosted on GitHub Pages.</footer>
 
 <script>
-const SHOP = { name:"Three Axis Workshop", email:"ozisanchensou@gmail.com", contact:"ozisanchensou@gmail.com", freeShipOver:{CA:250, US:300} };  // USD; shipping is billed separately after the build, not at checkout
-const STRIPE_CHECKOUT_ENDPOINT = "https://three-axis-checkout.three-axis-checkout.workers.dev/create-checkout-session";
+const SHOP = { name:"Three Axis Workshop", email:"ozisanchensou@gmail.com", contact:"ozisanchensou@gmail.com", freeShipOver:{CA:350, US:425} };  // CAD; shipping is billed separately after the build, not at checkout
+const STRIPE_CHECKOUT_ENDPOINT = "https://three-axis-checkout.three-axis-checkout.workers.dev";
 
 const rearQty = c => +(c.sel.pad||"n0").slice(1);
 
 const STEPS = [
  {t:"Mainboard",s:"Choose the mainboard for your DualShock 4. Required.",g:[
   {id:"board",t:"Board",req:true,opts:[
-   {id:"stock",n:"Stock",p:60,d:"Keep the original DS4 mainboard."},
-   {id:"fb8k",n:"DS4 Firebird A",p:130,stock:0,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons, analog triggers and capacitive touch sensing (no rumble). Includes a built-in USB-C port."},
-   {id:"fb1k",n:"DS4 Firebird 1K",p:120,stock:0,d:"1K polling rate, 12-bit sticks, 8 customizable back buttons, analog triggers and rumble (no capacitive touch sensing). Includes a built-in USB-C port."},
-   {id:"hs1",n:"DS4 HyperStrike 1",p:120,stock:2,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a built-in USB-C port."},
-   {id:"hs2",n:"DS4 HyperStrike 2",p:130,d:"8K polling rate, 16-bit sticks, 8 customizable back buttons, analog triggers, rumble and gyro. Touchpad optional. Includes a built-in USB-C port."},
-   {id:"sui",n:"DS4 Sui",p:100,d:"8K polling rate, 14-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a built-in USB-C port."},
+   {id:"stock",n:"Stock",p:86,d:"Keep the original DS4 mainboard."},
+   {id:"fb8k",n:"DS4 Firebird A",p:185,stock:0,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons, analog triggers and capacitive touch sensing (no rumble). Includes a built-in USB-C port."},
+   {id:"fb1k",n:"DS4 Firebird 1K",p:171,stock:0,d:"1K polling rate, 12-bit sticks, 8 customizable back buttons, analog triggers and rumble (no capacitive touch sensing). Includes a built-in USB-C port."},
+   {id:"hs1",n:"DS4 HyperStrike 1",p:171,stock:2,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a built-in USB-C port."},
+   {id:"hs2",n:"DS4 HyperStrike 2",p:185,d:"8K polling rate, 16-bit sticks, 8 customizable back buttons, analog triggers, rumble and gyro. Touchpad optional. Includes a built-in USB-C port."},
+   {id:"sui",n:"DS4 Sui",p:143,d:"8K polling rate, 14-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a built-in USB-C port."},
 ]}]},
  {t:"Shell",s:"Choose the front and back shell.",g:[
   {id:"shell_f",t:"Front shell",req:true,opts:[
    {id:"std",n:"OEM Black (Default)",p:0},
-   {id:"soft",n:"Soft Touch",p:15}
+   {id:"soft",n:"Soft Touch",p:21}
   ]},
   {id:"shell_b",t:"Back shell",req:true,opts:[
    {id:"std",n:"OEM Black",p:0},
-   {id:"soft",n:"Soft Touch",p:15},
-   {id:"splatter",n:"Splatter Grip",p:20}
+   {id:"soft",n:"Soft Touch",p:21},
+   {id:"splatter",n:"Splatter Grip",p:29}
   ]}]},{t:"Extras",s:"USB-C port, rumble, touchpad and button switches.",g:[
   {id:"usbc",t:"USB-C port",
    show:c=>c.sel.board==="stock"&&c.sel.shell_b!=="theme",
-   opts:[{id:"yes",n:"USB-C port",p:15,d:"Replaces the micro-USB port."}]},
+   opts:[{id:"yes",n:"USB-C port",p:21,d:"Replaces the micro-USB port."}]},
   {id:"rumble",t:"Remove rumble",req:true,
    show:c=>["stock","fb1k","hs2"].includes(c.sel.board),
    opts:[{id:"yes",n:"Yes",p:0},{id:"no",n:"No",p:0}]},
   {id:"tpad",t:"Touchpad",
    show:c=>["fb8k","hs2"].includes(c.sel.board),
-   opts:[{id:"yes",n:"Capacitive touchpad",p:20,d:"Enables touch input on the touchpad (swiping and tapping)."}]},
+   opts:[{id:"yes",n:"Capacitive touchpad",p:29,d:"Enables touch input on the touchpad (swiping and tapping)."}]},
   {id:"tpsw",t:"Touchpad click switch",req:true,opts:[
    {id:"stock",n:"Stock",p:0},
-   {id:"mouse",n:"Smart Trigger",p:10}]},
+   {id:"mouse",n:"Smart Trigger",p:14}]},
   {id:"menusw",t:"Share&Option",req:true,opts:[
    {id:"stock",n:"Stock",p:0},
-   {id:"mouse",n:"Smart Trigger",p:10}]},
+   {id:"mouse",n:"Smart Trigger",p:14}]},
   {id:"pssw",t:"PS button switch",req:true,opts:[
    {id:"stock",n:"Stock",p:0},
-   {id:"mouse",n:"Smart Trigger",p:10}]}]},
+   {id:"mouse",n:"Smart Trigger",p:14}]}]},
  {t:"Trigger & bumper",s:"Choose the trigger and bumper setup.",g:[
   {id:"trg",t:"Trigger",req:true,opts:[
    {id:"stock",n:"Stock",p:0,show:c=>!["hs1","sui"].includes(c.sel.board)},
-   {id:"fast",n:"Smart Trigger",p:15}]},
+   {id:"fast",n:"Smart Trigger",p:21}]},
   {id:"bmp",t:"Bumper",req:true,opts:[
    {id:"stock",n:"Stock",p:0},
-   {id:"fast",n:"Smart Trigger",p:15}]}]},
+   {id:"fast",n:"Smart Trigger",p:21}]}]},
  {t:"Face buttons",s:"Choose the face button setup.",g:[
   {id:"fbtn",t:"Face buttons",req:true,opts:[
    {id:"stock",n:"Stock",p:0},
-   {id:"mouse",n:"Smart Trigger",p:25}]},
+   {id:"mouse",n:"Smart Trigger",p:36}]},
   ]},
  {t:"D-Pad",s:"Choose the D-Pad setup.",g:[
   {id:"dpbtn",t:"D-Pad",req:true,opts:[
    {id:"stock",n:"Stock",p:0},
-   {id:"mouse",n:"Smart Trigger",p:25}]},
+   {id:"mouse",n:"Smart Trigger",p:36}]},
   ]},
  {t:"Analog sticks",s:"Choose the left and right stick separately, each with its own tension, plus caps.",g:[
   {id:"stick_l",t:"Left stick",req:true,opts:[
    {id:"alps",n:"Stock ALPS Stick",p:0},
-   {id:"ds13",n:"DS13MAX Stick",p:7.5,d:"Slightly lighter damping, about 20% below stock ALPS, with even resistance around the center."},
-   {id:"js13",n:"JS13PRO+ Stick",p:7.5,d:"Slightly firmer damping, close to stock ALPS, with slight variation in resistance around the center."}]},
+   {id:"ds13",n:"DS13MAX Stick",p:11,d:"Slightly lighter damping, about 20% below stock ALPS, with even resistance around the center."},
+   {id:"js13",n:"JS13PRO+ Stick",p:11,d:"Slightly firmer damping, close to stock ALPS, with slight variation in resistance around the center."}]},
   {id:"tension_l",t:"Left stick tension",show:c=>!!c.sel.stick_l,opts:
-   [{id:"d0",n:"Stock",p:0}].concat([20,30,40].map(v=>({id:"d"+v,n:"-"+v+"%",p:10})))},
+   [{id:"d0",n:"Stock",p:0}].concat([20,30,40].map(v=>({id:"d"+v,n:"-"+v+"%",p:14})))},
   {id:"stick_r",t:"Right stick",req:true,opts:[
    {id:"alps",n:"Stock ALPS Stick",p:0},
-   {id:"ds13",n:"DS13MAX Stick",p:7.5,d:"Slightly lighter damping, about 20% below stock ALPS, with even resistance around the center."},
-   {id:"js13",n:"JS13PRO+ Stick",p:7.5,d:"Slightly firmer damping, close to stock ALPS, with slight variation in resistance around the center."}]},
+   {id:"ds13",n:"DS13MAX Stick",p:11,d:"Slightly lighter damping, about 20% below stock ALPS, with even resistance around the center."},
+   {id:"js13",n:"JS13PRO+ Stick",p:11,d:"Slightly firmer damping, close to stock ALPS, with slight variation in resistance around the center."}]},
   {id:"tension_r",t:"Right stick tension",show:c=>!!c.sel.stick_r,opts:
-   [{id:"d0",n:"Stock",p:0}].concat([20,30,40].map(v=>({id:"d"+v,n:"-"+v+"%",p:10})))},
+   [{id:"d0",n:"Stock",p:0}].concat([20,30,40].map(v=>({id:"d"+v,n:"-"+v+"%",p:14})))},
   {id:"caps",t:"Stick caps",req:true,opts:[
    {id:"stock",n:"Stock",p:0},
-   {id:"lj",n:"Lead Joy Magic Cap 2.0",p:15},
-   {id:"zd",n:"ZD stick Cap",p:15}]}]},
+   {id:"lj",n:"Lead Joy Magic Cap 2.0",p:21},
+   {id:"zd",n:"ZD stick Cap",p:21}]}]},
  {t:"Rear button",s:"Choose how many rear buttons you want and where they go.",g:[
   {id:"pad",t:"Rear Button Quantity",req:true,
    note:"Choose up to 4 rear buttons.",
-   opts:["None","One","Two","Three","Four"].map((n,i)=>({id:"n"+i,n,p:15*i}))},
+   opts:["None","One","Two","Three","Four"].map((n,i)=>({id:"n"+i,n,p:[0,21,43,64,86][i]}))},
   {id:"padpos",t:"Rear Button Position",multi:true,show:c=>!!c.sel.pad&&c.sel.pad!=="n0",
    max:c=>rearQty(c),
    note:"Choose a position for each rear button, using the numbers in the photo.",
@@ -210,14 +210,14 @@ const STEPS = [
 const sel = {};
 let cur = 0;
 const $ = s => document.querySelector(s);
-const EXCHANGE_RATES = {USD:1,CAD:1.4255};
+const EXCHANGE_RATES = {USD:1,CAD:1}; // prices are already in CAD
 const CURRENCY_SYMBOLS = {USD:"$",CAD:"CA$"};
-const currency = "USD";
+const currency = "CAD";
 const formatAmount = n => Number.isInteger(n) ? String(n) : n.toFixed(2);
-const roundCAD = n => Math.round(Number(n)*EXCHANGE_RATES.CAD);
+const roundCAD = n => Math.round(Number(n)*100)/100;
 const formatCADAmount = n => CURRENCY_SYMBOLS.CAD + formatAmount(Number(n));
 const fmtCAD = n => formatCADAmount(roundCAD(n));
-const roundCurrency = n => currency==="CAD" ? Math.round(n) : Math.round(n*100)/100;
+const roundCurrency = n => Math.round(n*100)/100;
 const fmt = n => CURRENCY_SYMBOLS[currency] + formatAmount(roundCurrency(Number(n)*EXCHANGE_RATES[currency]));
 const ctx = () => ({sel});
 const GROUPS = STEPS.flatMap((s,i)=>s.g.map(g=>({...g,step:i})));
@@ -323,7 +323,7 @@ render();
 })();
 
 const PAYPAL_CLIENT_ID = "BAAZ-h20VJmdKE98IkcHpQv3eo57D8-ONdmIHnjFXa-COEn5r_ZP2bdOaqOJKCS9eOnsU0jbYLyyOWAK-o";
-const unitPrice = (cur, p) => cur==="CAD" ? Math.round(Number(p)*EXCHANGE_RATES.CAD) : Math.round(Number(p)*100)/100;
+const unitPrice = (cur, p) => Math.round(Number(p)*100)/100;
 const cents = n => Math.round(n*100);
 
 // The PayPal SDK is tied to one currency per load, so each currency gets its own namespace.
@@ -411,7 +411,7 @@ if (STRIPE_CHECKOUT_ENDPOINT) {
       const response = await fetch(STRIPE_CHECKOUT_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currency, selections: L.map(l => ({ group: l.g, option: l.o })) })
+        body: JSON.stringify({ selections: L.map(l => ({ group: l.g, option: l.o })) })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not start Stripe Checkout.");
