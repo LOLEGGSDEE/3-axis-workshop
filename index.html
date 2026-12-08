@@ -29,7 +29,6 @@ legend{font-weight:700;padding:0;margin-bottom:2px}
 .grid>div{display:flex;flex-direction:column}
 .opt{flex:1;text-align:left;background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;width:100%}
 .opt img{width:100%;border-radius:8px;margin-bottom:8px;display:block}
-.opt[data-g="caps"] img{max-width:220px;max-height:180px;object-fit:contain;align-self:center}
 .opt:hover{border-color:#9aa6ba}
 .opt[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px #2f5bff22}
 .opt:disabled{cursor:not-allowed;opacity:.72;background:#eceef2}
@@ -38,7 +37,6 @@ legend{font-weight:700;padding:0;margin-bottom:2px}
 .opt .n{display:flex;justify-content:space-between;gap:8px;font-weight:700}
 .opt .p{color:var(--accent);white-space:nowrap}
 .opt .d{display:block;font-size:13px;color:var(--muted);margin-top:4px}
-.opt .stock-inventory{align-self:flex-end;margin-top:auto;padding-top:8px;font-size:12px;font-weight:400;color:#9b1c1c;white-space:nowrap}
 
 
 
@@ -56,6 +54,7 @@ button{font:inherit;cursor:pointer}
 .sum li span:first-child{color:#d5dbe8}
 .sum li button{background:none;border:0;color:#8b95aa;padding:0 4px}
 .empty{color:#8b95aa;font-size:14px;padding:6px 0}
+.ship-note{font-size:12px;color:#aeb8ca;margin:-4px 0 10px;line-height:1.4}
 .total{display:flex;justify-content:space-between;align-items:baseline;margin:12px 0}
 .total b{font-size:30px}
 .currency-picker{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 4px;font-size:14px}
@@ -82,7 +81,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
 <body>
 <header>
   <h1>Three Axis Workshop</h1>
-  <p>Customizing builds for the PS4 DualShock 4. Pick your parts step by step. Your build and total price update on the right.</p>
+  <p>Customizing builds for the PS4 DualShock 4. Pick your parts step by step. Your build and total price update on the right. We ship to Canada and the US.</p>
 </header>
 <div id="pay-banner"></div>
 
@@ -93,12 +92,13 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
   </div>
   <aside class="sum" aria-label="Your build">
     <h3>Your build <span id="count" style="font-weight:400;color:#8b95aa"></span></h3>
-    <p class="currency-note" id="currency-note">All prices and payments are in USD. Customers outside the US: Stripe can show your local currency at checkout using its exchange rate, and PayPal converts at its own rate before you confirm.</p>
+    <p class="currency-note" id="currency-note">All prices and payments are in USD. Shipping is billed separately after your build is finished.</p>
     <ul id="list"></ul>
     <div class="total"><span>Estimated total</span><b id="total">$0</b></div>
 
 
     
+    <p class="ship-note">Shipping is not included. After your build is finished we will contact you to pay shipping. Free shipping on orders over US$250 (Canada) or US$300 (US).</p>
     <div id="toast" role="status"></div>
     <div id="paypal-btn" style="margin-top:12px"></div>
     <div id="stripe-checkout-wrap" hidden>
@@ -111,12 +111,13 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
 <section class="faq">
   <details><summary>Turnaround time</summary><p>Builds are done in order of booking. When your turn comes we message you to confirm the final configuration, then ship within 2 weeks of your confirmation.</p></details>
   
+  <details><summary>Shipping</summary><p>We ship to Canada and the US. Your payment now covers the build only. When your controller is finished and packed, we contact you to pay shipping, then ship it with tracking. Shipping is free for orders over US$250 in Canada and over US$300 in the US. Orders to the US may be subject to US import duties and taxes. These are not included in the price and are the customer's responsibility.</p></details>
   <details><summary>Warranty</summary><p>3-month warranty on the whole controller.</p></details>
 </section>
 <footer>Prices shown are placeholders and may change. Hosted on GitHub Pages.</footer>
 
 <script>
-const SHOP = { name:"Three Axis Workshop", email:"ozisanchensou@gmail.com", contact:"ozisanchensou@gmail.com", freeShipOver:200 };
+const SHOP = { name:"Three Axis Workshop", email:"ozisanchensou@gmail.com", contact:"ozisanchensou@gmail.com", freeShipOver:{CA:250, US:300} };  // USD; shipping is billed separately after the build, not at checkout
 const STRIPE_CHECKOUT_ENDPOINT = "https://three-axis-checkout.three-axis-checkout.workers.dev/create-checkout-session";
 
 const rearQty = c => +(c.sel.pad||"n0").slice(1);
@@ -124,34 +125,22 @@ const rearQty = c => +(c.sel.pad||"n0").slice(1);
 const STEPS = [
  {t:"Mainboard",s:"Choose the mainboard for your DualShock 4. Required.",g:[
   {id:"board",t:"Board",req:true,opts:[
-   {id:"stock",n:"Stock",p:50,d:"Keep the original DS4 mainboard."},
+   {id:"stock",n:"Stock",p:60,d:"Keep the original DS4 mainboard."},
    {id:"fb8k",n:"DS4 Firebird A",p:130,stock:0,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons, analog triggers and capacitive touch sensing (no rumble). Includes a built-in USB-C port."},
    {id:"fb1k",n:"DS4 Firebird 1K",p:120,stock:0,d:"1K polling rate, 12-bit sticks, 8 customizable back buttons, analog triggers and rumble (no capacitive touch sensing). Includes a built-in USB-C port."},
-   {id:"hs1",n:"DS4 HyperStrike 1",p:110,stock:2,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a built-in USB-C port."},
+   {id:"hs1",n:"DS4 HyperStrike 1",p:120,stock:2,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a built-in USB-C port."},
    {id:"hs2",n:"DS4 HyperStrike 2",p:130,d:"8K polling rate, 16-bit sticks, 8 customizable back buttons, analog triggers, rumble and gyro. Touchpad optional. Includes a built-in USB-C port."},
    {id:"sui",n:"DS4 Sui",p:100,d:"8K polling rate, 14-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a built-in USB-C port."},
 ]}]},
  {t:"Shell",s:"Choose the front and back shell.",g:[
   {id:"shell_f",t:"Front shell",req:true,opts:[
-   {id:"std",n:"Stock",p:0},
+   {id:"std",n:"OEM Black (Default)",p:0},
    {id:"soft",n:"Soft Touch",p:15}
   ]},
-  {id:"shell_f_color",t:"Front shell color",req:c=>c.sel.shell_f==="std",show:c=>c.sel.shell_f==="std",default:"black",opts:[
-   {id:"red",n:"Red",p:0},
-   {id:"white",n:"White",p:0},
-   {id:"black",n:"Black",p:0},
-   {id:"purple",n:"Purple",p:0}
-  ]},
   {id:"shell_b",t:"Back shell",req:true,opts:[
-   {id:"std",n:"Stock",p:0},
+   {id:"std",n:"OEM Black",p:0},
    {id:"soft",n:"Soft Touch",p:15},
    {id:"splatter",n:"Splatter Grip",p:20}
-  ]},
-  {id:"shell_b_color",t:"Back shell color",req:c=>c.sel.shell_b==="std",show:c=>c.sel.shell_b==="std",default:"black",opts:[
-   {id:"red",n:"Red",p:0},
-   {id:"white",n:"White",p:0},
-   {id:"black",n:"Black",p:0},
-   {id:"purple",n:"Purple",p:0}
   ]}]},{t:"Extras",s:"USB-C port, rumble, touchpad and button switches.",g:[
   {id:"usbc",t:"USB-C port",
    show:c=>c.sel.board==="stock"&&c.sel.shell_b!=="theme",
@@ -193,18 +182,18 @@ const STEPS = [
    {id:"alps",n:"Stock ALPS Stick",p:0},
    {id:"ds13",n:"DS13MAX Stick",p:7.5,d:"Slightly lighter damping, about 20% below stock ALPS, with even resistance around the center."},
    {id:"js13",n:"JS13PRO+ Stick",p:7.5,d:"Slightly firmer damping, close to stock ALPS, with slight variation in resistance around the center."}]},
-  {id:"tension_l",t:"Left stick tension",req:true,show:c=>!!c.sel.stick_l,opts:
+  {id:"tension_l",t:"Left stick tension",show:c=>!!c.sel.stick_l,opts:
    [{id:"d0",n:"Stock",p:0}].concat([20,30,40].map(v=>({id:"d"+v,n:"-"+v+"%",p:10})))},
   {id:"stick_r",t:"Right stick",req:true,opts:[
    {id:"alps",n:"Stock ALPS Stick",p:0},
    {id:"ds13",n:"DS13MAX Stick",p:7.5,d:"Slightly lighter damping, about 20% below stock ALPS, with even resistance around the center."},
    {id:"js13",n:"JS13PRO+ Stick",p:7.5,d:"Slightly firmer damping, close to stock ALPS, with slight variation in resistance around the center."}]},
-  {id:"tension_r",t:"Right stick tension",req:true,show:c=>!!c.sel.stick_r,opts:
+  {id:"tension_r",t:"Right stick tension",show:c=>!!c.sel.stick_r,opts:
    [{id:"d0",n:"Stock",p:0}].concat([20,30,40].map(v=>({id:"d"+v,n:"-"+v+"%",p:10})))},
   {id:"caps",t:"Stick caps",req:true,opts:[
    {id:"stock",n:"Stock",p:0},
-   {id:"lj",n:"Lead Joy Magic Cap 2.0",p:15,img:"leadjoy-magic-cap-2.jpg"},
-   {id:"zd",n:"ZD stick Cap",p:15,img:"zd-stick-cap.jpg"}]}]},
+   {id:"lj",n:"Lead Joy Magic Cap 2.0",p:15},
+   {id:"zd",n:"ZD stick Cap",p:15}]}]},
  {t:"Rear button",s:"Choose how many rear buttons you want and where they go.",g:[
   {id:"pad",t:"Rear Button Quantity",req:true,
    note:"Choose up to 4 rear buttons.",
@@ -241,7 +230,6 @@ function prune(){
     const ok = new Set(visible(g)?visOpts(g).map(o=>o.id):[]);
     if(g.multi){ sel[g.id]=(sel[g.id]||[]).filter(id=>ok.has(id)); if(g.max && visible(g)) sel[g.id]=sel[g.id].slice(0,g.max(ctx())); }
     else if(sel[g.id] && !ok.has(sel[g.id])) delete sel[g.id];
-    if(!g.multi && !sel[g.id] && g.default && visible(g) && ok.has(g.default)) sel[g.id]=g.default;
   });
 }
 const isReq = g => typeof g.req==="function" ? g.req(ctx()) : g.req;
@@ -258,11 +246,9 @@ function renderStage(){
     h += `<div class="grid">`;
     visOpts(g).forEach(o=>{
       const on = picked(g).includes(o.id);
-      const hasInventory = Number.isInteger(o.stock);
-      const price = g.id==="board"&&o.id==="hs1" ? "$110" : hasInventory ? (o.stock===0?"Out of stock":`${o.stock} left`) : (o.p?"+"+fmt(o.p):"Free");
       h += `<div><button class="opt" aria-pressed="${on}" ${o.stock===0?"disabled aria-disabled=\"true\"":""} data-g="${g.id}" data-o="${o.id}">
-        ${o.img?`<img src="${o.img}" alt="${o.n}">`:""}<span class="n"><span>${o.n}</span>${g.id==="padpos"?"":`<span class="p ${hasInventory&&o.stock===0?"stock-status":""}">${price}</span>`}</span>
-        ${descOf(o)?`<span class="d">${descOf(o)}</span>`:""}${g.id==="board"&&o.id==="hs1"?`<span class="stock-inventory">${o.stock} left</span>`:""}</button>`;
+        ${o.img?`<img src="${o.img}" alt="${o.n}">`:""}<span class="n"><span>${o.n}</span>${g.id==="padpos"?"":`<span class="p ${Number.isInteger(o.stock)?"stock-status":""}">${Number.isInteger(o.stock)?(o.stock===0?"Out of stock":`${o.stock} left`):(o.p?"+"+fmt(o.p):"Free")}</span>`}</span>
+        ${descOf(o)?`<span class="d">${descOf(o)}</span>`:""}</button>`;
 
       h += `</div>`;
     });
@@ -375,7 +361,6 @@ async function mountPayPal(){
       }));
       const total = (items.reduce((sum, item) => sum + cents(Number(item.unit_amount.value)), 0) / 100).toFixed(2);
       return actions.order.create({
-        application_context: { shipping_preference: "GET_FROM_FILE" },
         purchase_units: [{
           description: `${SHOP.name} DS4 build (${L.length} items)`.slice(0, 127),
           amount: {
@@ -386,6 +371,11 @@ async function mountPayPal(){
           items
         }]
       });
+    },
+    onShippingAddressChange: (data, actions) => {
+      // We ship to Canada and the US only.
+      const c = data.shippingAddress && data.shippingAddress.countryCode;
+      if (c && c !== "CA" && c !== "US") return actions.reject(data.errors && data.errors.COUNTRY_ERROR);
     },
     onApprove: (data, actions) =>
       actions.order.capture().then(async (d) => {

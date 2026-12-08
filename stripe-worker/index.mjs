@@ -4,15 +4,15 @@ const OUT_OF_STOCK = new Set(["board:fb8k", "board:fb1k"]);
 
 const CATALOG = {
   board: {
-    stock: { name: "Board: Stock", usd: 50 },
+    stock: { name: "Board: Stock", usd: 60 },
     fb8k: { name: "Board: DS4 Firebird A", usd: 130 },
     fb1k: { name: "Board: DS4 Firebird 1K", usd: 120 },
-    hs1: { name: "Board: DS4 HyperStrike 1", usd: 110 },
+    hs1: { name: "Board: DS4 HyperStrike 1", usd: 120 },
     hs2: { name: "Board: DS4 HyperStrike 2", usd: 130 },
     sui: { name: "Board: DS4 Sui", usd: 100 }
   },
   shell_f: {
-    std: { name: "Front shell: Stock", usd: 0 },
+    std: { name: "Front shell: OEM Black", usd: 0 },
     soft: { name: "Front shell: Soft Touch", usd: 15 }
   },
   shell_f_color: {
@@ -22,7 +22,7 @@ const CATALOG = {
     purple: { name: "Front shell color: Purple", usd: 0 }
   },
   shell_b: {
-    std: { name: "Back shell: Stock", usd: 0 },
+    std: { name: "Back shell: OEM Black", usd: 0 },
     soft: { name: "Back shell: Soft Touch", usd: 15 },
     splatter: { name: "Back shell: Splatter Grip", usd: 20 }
   },
@@ -176,7 +176,7 @@ function validateSelections(selections) {
     ["shell_b", "shell_b_color", "Back"]
   ]) {
     const usesOemShell = one(shell) === "std";
-    if (usesOemShell !== selected.has(color)) {
+    if (selected.has(color) && !usesOemShell) {
       throw new RequestError(400, `${side} shell color must match the selected shell.`);
     }
   }
