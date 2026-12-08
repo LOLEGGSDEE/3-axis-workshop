@@ -3,22 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>3axiscontroller</title>
+<title>3 Axis For Claws Only</title>
 <style>
-:root{--bg:#e4e8ee;--panel:#f3f5f8;--ink:#171a21;--muted:#5d6574;--line:#c5ccd7;--accent:#2f5bff;--ok:#1d8a52;
+:root{--bg:#e4e8ee;--panel:#f3f5f8;--ink:#171a21;--muted:#5d6574;--line:#c5ccd7;--accent:#2f5bff;--accent2:#6c3bff;--ok:#1d8a52;
 --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.55}
-header{max-width:1200px;margin:0 auto;padding:32px 20px 8px}
-h1{font-size:clamp(26px,4.5vw,42px);margin:0 0 6px;font-weight:800}
-header p{margin:0;color:var(--muted);max-width:60ch}
+body{margin:0;background:radial-gradient(circle at 12% 0%,#eef2fb 0%,var(--bg) 55%);color:var(--ink);font-family:var(--font);line-height:1.55}
+header{max-width:1200px;margin:20px auto 4px;padding:0 20px}
+.hero{position:relative;overflow:hidden;background:linear-gradient(135deg,#111520 0%,#1a2238 58%,#222d4d 100%);color:#fff;border-radius:20px;padding:28px 30px;box-shadow:0 14px 34px rgba(17,21,32,.14);border:1px solid rgba(255,255,255,.08)}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 88% 18%,rgba(47,91,255,.38),transparent 45%),radial-gradient(circle at 14% 92%,rgba(108,59,255,.26),transparent 42%);pointer-events:none}
+.hero-inner{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#b8c7ff;background:rgba(47,91,255,.18);border:1px solid rgba(132,162,255,.35);padding:5px 12px;border-radius:999px;margin-bottom:12px}
+.badge-dot{width:7px;height:7px;border-radius:50%;background:#5eead4;box-shadow:0 0 10px #5eead4}
+h1{font-size:clamp(28px,4.5vw,44px);margin:0 0 8px;font-weight:900;letter-spacing:-.025em;line-height:1.1;background:linear-gradient(95deg,#ffffff 0%,#dbe6ff 55%,#9db7ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+header p{margin:0;color:#b9c3d8;max-width:60ch;font-size:15px}
+.hero-mark{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#d7e2ff;font-size:12px;font-weight:700;letter-spacing:.04em;backdrop-filter:blur(6px)}
+.hero-mark svg{width:22px;height:22px;color:#7aa2ff;flex-shrink:0}
 .layout{max-width:1200px;margin:0 auto;padding:16px 20px 24px;display:grid;grid-template-columns:1fr 340px;gap:22px;align-items:start}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
-.tab{width:36px;height:36px;border-radius:50%;background:var(--panel);border:1px solid var(--line);font-weight:700;color:var(--muted);padding:0}
-.tab.done{border-color:var(--ok);color:var(--ok)}
-.tab.cur{background:var(--ink);color:#fff;border-color:var(--ink)}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
-h2{margin:0;font-size:24px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tab{width:38px;height:38px;border-radius:50%;background:var(--panel);border:1px solid var(--line);font-weight:700;color:var(--muted);padding:0;transition:transform .15s ease,border-color .15s ease,background .15s ease}
+.tab:hover{transform:translateY(-1px);border-color:#9aa6ba}
+.tab.done{border-color:var(--ok);color:var(--ok);background:#ebf8f1}
+.tab.cur{background:linear-gradient(135deg,var(--ink),#28324a);color:#fff;border-color:var(--ink);box-shadow:0 6px 14px rgba(23,26,33,.2)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 8px 24px rgba(23,26,33,.04)}
+h2{margin:0;font-size:24px;letter-spacing:-.01em}
 .sub{color:var(--muted);margin:2px 0 14px;font-size:14px}
 fieldset{border:0;padding:0;margin:0 0 22px}
 legend{font-weight:700;padding:0;margin-bottom:2px}
@@ -27,10 +35,10 @@ legend{font-weight:700;padding:0;margin-bottom:2px}
 .gimg{display:block;width:100%;max-width:420px;border-radius:12px;margin:4px 0 12px}
 .grid{display:grid;grid-template-columns:1fr;gap:10px}
 .grid>div{display:flex;flex-direction:column}
-.opt{flex:1;text-align:left;background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;width:100%}
+.opt{flex:1;text-align:left;background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;width:100%;transition:border-color .15s ease,box-shadow .15s ease,transform .12s ease}
 .opt img{width:100%;max-width:180px;max-height:160px;object-fit:contain;align-self:center;border-radius:8px;margin-bottom:8px;display:block}
-.opt:hover{border-color:#9aa6ba}
-.opt[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px #2f5bff22}
+.opt:hover:not(:disabled){border-color:#9aa6ba;transform:translateY(-1px)}
+.opt[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px #2f5bff22;background:#f8faff}
 .opt:disabled{cursor:not-allowed;opacity:.72;background:#eceef2}
 .opt .stock-status{color:#9b1c1c}
 .opt .stock-status:not(:only-child){white-space:nowrap}
@@ -41,12 +49,13 @@ legend{font-weight:700;padding:0;margin-bottom:2px}
 
 .nav{display:flex;justify-content:space-between;gap:10px;margin-top:6px}
 button{font:inherit;cursor:pointer}
-.btn{border:0;border-radius:10px;padding:11px 20px;font-weight:700;background:var(--ink);color:#fff}
-.btn.pri{background:var(--accent)}
+.btn{border:0;border-radius:10px;padding:11px 20px;font-weight:700;background:var(--ink);color:#fff;transition:opacity .15s ease,transform .12s ease}
+.btn:hover:not(:disabled){transform:translateY(-1px)}
+.btn.pri{background:linear-gradient(135deg,var(--accent),#1f47e6)}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .btn:disabled{opacity:.4;cursor:not-allowed}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.sum{position:sticky;top:12px;background:var(--ink);color:#fff;border-radius:16px;padding:18px}
+.sum{position:sticky;top:12px;background:linear-gradient(180deg,#171a21 0%,#121620 100%);color:#fff;border-radius:18px;padding:18px;box-shadow:0 12px 28px rgba(17,21,32,.16)}
 .sum h3{margin:0 0 8px;font-size:17px}
 .sum ul{list-style:none;margin:0;padding:0;max-height:46vh;overflow:auto;font-size:14px}
 .sum li{display:flex;gap:8px;justify-content:space-between;padding:6px 0;border-bottom:1px solid #2c3140}
@@ -71,14 +80,28 @@ details p{margin:8px 0 0;color:var(--muted)}
 details a{color:var(--accent);text-decoration:none}
 details a:hover{text-decoration:underline}
 footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
-@media(max-width:900px){.layout{grid-template-columns:1fr}.sum{position:static}}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.sum{position:static}.hero{padding:22px 20px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header>
-  <h1>3axiscontroller</h1>
-  <p>Customizing builds for the PS4 DualShock 4. Pick your parts step by step. Your build and total price update on the right. We ship to Canada and the US.</p>
+  <div class="hero">
+    <div class="hero-inner">
+      <div>
+        <div class="badge"><span class="badge-dot" aria-hidden="true"></span>Claw Edition · DualShock 4 Customizer</div>
+        <h1>3 Axis For Claws Only</h1>
+        <p>Customizing builds for the PS4 DualShock 4. Pick your parts step by step. Your build and total price update on the right. We ship to Canada and the US.</p>
+      </div>
+      <div class="hero-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/>
+          <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/>
+        </svg>
+        <span>7-Step Claw Build</span>
+      </div>
+    </div>
+  </div>
 </header>
 <div id="pay-banner"></div>
 
@@ -108,8 +131,6 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
 
 <script>
 const SHOP = { name:"3axiscontroller", email:"ozisanchensou@gmail.com", contact:"ozisanchensou@gmail.com", freeShipOver:{CA:350, US:425} };  // CAD; shipping is billed separately after the build, not at checkout
-
-const rearQty = c => +(c.sel.pad||"n0").slice(1);
 
 const STEPS = [
  {t:"Mainboard",s:"Choose the mainboard for your DualShock 4. Required.",g:[
@@ -194,18 +215,7 @@ const STEPS = [
   {id:"caps",t:"Stick caps",req:true,opts:[
    {id:"stock",n:"Stock",p:0},
    {id:"lj",n:"Lead Joy Magic Cap 2.0",p:21,img:"leadjoy-magic-cap-2.jpg"},
-   {id:"zd",n:"ZD stick Cap",p:21,img:"zd-stick-cap.jpg"}]}]},
- {t:"Rear button",s:"Choose how many rear buttons you want and where they go.",g:[
-  {id:"pad",t:"Rear Button Quantity",req:true,
-   note:"Choose up to 4 rear buttons.",
-   opts:["None","One","Two","Three","Four"].map((n,i)=>({id:"n"+i,n,p:[0,21,43,64,86][i]}))},
-  {id:"padpos",t:"Rear Button Position",multi:true,show:c=>!!c.sel.pad&&c.sel.pad!=="n0",
-   max:c=>rearQty(c),
-   note:"Choose a position for each rear button, using the numbers in the photo.",
-   img:"paddle-positions.jpg",
-   opts:[{id:"pos3",n:"Position 3 (left inner)",p:0},{id:"pos4",n:"Position 4 (right inner)",p:0},
-         {id:"pos5",n:"Position 5 (left outer)",p:0},{id:"pos6",n:"Position 6 (right outer)",p:0},
-         {id:"pos7",n:"Position 7 (left grip)",p:0},{id:"pos8",n:"Position 8 (right grip)",p:0}]},]}
+   {id:"zd",n:"ZD stick Cap",p:21,img:"zd-stick-cap.jpg"}]}]}
 ];
 
 const sel = {};
@@ -236,7 +246,7 @@ function prune(){
 }
 const isReq = g => typeof g.req==="function" ? g.req(ctx()) : g.req;
 const descOf = o => typeof o.d==="function" ? o.d(ctx()) : o.d;
-function stepDone(i){ return STEPS[i].g.filter(visible).every(g=>(!isReq(g)||sel[g.id])&&(g.id!=="padpos"||picked(g).length===rearQty(ctx()))); }
+function stepDone(i){ return STEPS[i].g.filter(visible).every(g=>(!isReq(g)||sel[g.id])); }
 
 function renderStage(){
   const s = STEPS[cur];
@@ -251,7 +261,7 @@ function renderStage(){
       const outOfStock = o.stock===0;
       const hasStockLeft = Number.isInteger(o.stock) && o.stock>0;
       h += `<div><button class="opt" aria-pressed="${on}" ${outOfStock?"disabled aria-disabled=\"true\"":""} data-g="${g.id}" data-o="${o.id}">
-        ${o.img?`<img src="${o.img}" alt="${o.n}">`:""}<span class="n"><span>${o.n}</span>${g.id==="padpos"?"":`<span class="p ${outOfStock?"stock-status":""}">${outOfStock?"Out of stock":(o.p?"+"+fmt(o.p):"Free")}</span>`}</span>
+        ${o.img?`<img src="${o.img}" alt="${o.n}">`:""}<span class="n"><span>${o.n}</span><span class="p ${outOfStock?"stock-status":""}">${outOfStock?"Out of stock":(o.p?"+"+fmt(o.p):"Free")}</span></span>
         ${descOf(o)?`<span class="d">${descOf(o)}</span>`:""}
         ${hasStockLeft?`<span class="stock-left">${o.stock} left</span>`:""}</button>`;
       h += `</div>`;
