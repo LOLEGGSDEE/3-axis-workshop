@@ -118,7 +118,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
 
 <script>
 const SHOP = { name:"3axiscontroller", email:"ozisanchensou@gmail.com", contact:"ozisanchensou@gmail.com", freeShipOver:{CA:350, US:425} };  // CAD; shipping is billed separately after the build, not at checkout
-const STRIPE_CHECKOUT_ENDPOINT = "https://three-axis-checkout.three-axis-checkout.workers.dev";
+const STRIPE_CHECKOUT_ENDPOINT = "https://three-axis-checkout.three-axis-checkout.workers.dev/create-checkout-session";
 
 const rearQty = c => +(c.sel.pad||"n0").slice(1);
 
