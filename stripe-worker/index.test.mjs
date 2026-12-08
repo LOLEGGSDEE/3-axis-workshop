@@ -58,13 +58,41 @@ test("creates a CAD Checkout Session from server-priced selections", async (t) =
   assert.equal(result.url, "https://checkout.stripe.com/c/pay/cs_test_example");
   assert.equal(stripeBody.get("mode"), "payment");
   assert.equal(stripeBody.get("line_items[0][price_data][currency]"), "cad");
-  assert.equal(stripeBody.get("line_items[0][price_data][unit_amount]"), "17100");
+  assert.equal(stripeBody.get("line_items[0][price_data][unit_amount]"), "15700");
   assert.equal(stripeBody.get("line_items[0][price_data][product_data][name]"), "Board: DS4 HyperStrike 1");
   assert.equal(stripeBody.get("line_items[1][price_data][unit_amount]"), "2100");
   assert.equal(stripeBody.get("metadata[selection_02]"), "Front shell: OEM Black (Default)");
   assert.equal(stripeBody.get("metadata[selection_07]"), "Trigger: Smart Trigger");
   assert.equal(stripeBody.get("shipping_address_collection[allowed_countries][0]"), "CA");
   assert.equal(stripeBody.get("shipping_address_collection[allowed_countries][1]"), "US");
+});
+
+test("prices Stock at $50 USD and HyperStrike 1 at $110 USD in Stripe Checkout", async (t) => {
+  const originalFetch = globalThis.fetch;
+  const stripeBodies = [];
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.startsWith("https://api.frankfurter.dev/")) {
+      return Response.json([{ base: "USD", quote: "CAD", rate: 1.4255, date: "2026-12-07" }]);
+    }
+    stripeBodies.push(new URLSearchParams(init.body));
+    return Response.json({ url: "https://checkout.stripe.com/c/pay/cs_test_usd" });
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+
+  const stockSelections = validSelections().map((item) =>
+    item.group === "board" ? { group: "board", option: "stock" } : item
+  );
+  stockSelections.push({ group: "rumble", option: "yes" });
+  const stockResponse = await worker.fetch(request({ currency: "USD", selections: stockSelections }), env);
+  const hs1Response = await worker.fetch(request({ currency: "USD", selections: validSelections() }), env);
+
+  assert.equal(stockResponse.status, 200);
+  assert.equal(hs1Response.status, 200);
+  assert.equal(stripeBodies[0].get("line_items[0][price_data][currency]"), "usd");
+  assert.equal(stripeBodies[0].get("line_items[0][price_data][unit_amount]"), "5000");
+  assert.equal(stripeBodies[1].get("line_items[0][price_data][currency]"), "usd");
+  assert.equal(stripeBodies[1].get("line_items[0][price_data][unit_amount]"), "11000");
 });
 
 test("rejects cross-origin calls", async () => {

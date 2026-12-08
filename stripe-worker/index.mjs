@@ -4,10 +4,10 @@ const OUT_OF_STOCK = new Set(["board:fb8k", "board:fb1k"]);
 
 const CATALOG = {
   board: {
-    stock: { name: "Board: Stock", usd: 60 },
+    stock: { name: "Board: Stock", usd: 50 },
     fb8k: { name: "Board: DS4 Firebird A", usd: 130 },
     fb1k: { name: "Board: DS4 Firebird 1K", usd: 120 },
-    hs1: { name: "Board: DS4 HyperStrike 1", usd: 120 },
+    hs1: { name: "Board: DS4 HyperStrike 1", usd: 110 },
     hs2: { name: "Board: DS4 HyperStrike 2", usd: 130 },
     sui: { name: "Board: DS4 Sui", usd: 100 }
   },

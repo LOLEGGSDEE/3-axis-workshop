@@ -37,6 +37,7 @@ legend{font-weight:700;padding:0;margin-bottom:2px}
 .opt .n{display:flex;justify-content:space-between;gap:8px;font-weight:700}
 .opt .p{color:var(--accent);white-space:nowrap}
 .opt .d{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+.opt .stock-inventory{align-self:flex-end;margin-top:auto;padding-top:8px;font-size:12px;font-weight:400;color:#9b1c1c;white-space:nowrap}
 
 
 
@@ -122,10 +123,10 @@ const rearQty = c => +(c.sel.pad||"n0").slice(1);
 const STEPS = [
  {t:"Mainboard",s:"Choose the mainboard for your DualShock 4. Required.",g:[
   {id:"board",t:"Board",req:true,opts:[
-   {id:"stock",n:"Stock",p:60,d:"Keep the original DS4 mainboard."},
+   {id:"stock",n:"Stock",p:50,d:"Keep the original DS4 mainboard."},
    {id:"fb8k",n:"DS4 Firebird A",p:130,stock:0,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons, analog triggers and capacitive touch sensing (no rumble). Includes a built-in USB-C port."},
    {id:"fb1k",n:"DS4 Firebird 1K",p:120,stock:0,d:"1K polling rate, 12-bit sticks, 8 customizable back buttons, analog triggers and rumble (no capacitive touch sensing). Includes a built-in USB-C port."},
-   {id:"hs1",n:"DS4 HyperStrike 1",p:120,stock:2,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a built-in USB-C port."},
+   {id:"hs1",n:"DS4 HyperStrike 1",p:110,stock:2,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a built-in USB-C port."},
    {id:"hs2",n:"DS4 HyperStrike 2",p:130,d:"8K polling rate, 16-bit sticks, 8 customizable back buttons, analog triggers, rumble and gyro. Touchpad optional. Includes a built-in USB-C port."},
    {id:"sui",n:"DS4 Sui",p:100,d:"8K polling rate, 14-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a built-in USB-C port."},
 ]}]},
@@ -243,9 +244,11 @@ function renderStage(){
     h += `<div class="grid">`;
     visOpts(g).forEach(o=>{
       const on = picked(g).includes(o.id);
+      const hasInventory = Number.isInteger(o.stock);
+      const price = g.id==="board"&&o.id==="hs1" ? "$110 USD" : hasInventory ? (o.stock===0?"Out of stock":`${o.stock} left`) : (o.p?"+"+fmt(o.p):"Free");
       h += `<div><button class="opt" aria-pressed="${on}" ${o.stock===0?"disabled aria-disabled=\"true\"":""} data-g="${g.id}" data-o="${o.id}">
-        ${o.img?`<img src="${o.img}" alt="${o.n}">`:""}<span class="n"><span>${o.n}</span>${g.id==="padpos"?"":`<span class="p ${Number.isInteger(o.stock)?"stock-status":""}">${Number.isInteger(o.stock)?(o.stock===0?"Out of stock":`${o.stock} left`):(o.p?"+"+fmt(o.p):"Free")}</span>`}</span>
-        ${descOf(o)?`<span class="d">${descOf(o)}</span>`:""}</button>`;
+        ${o.img?`<img src="${o.img}" alt="${o.n}">`:""}<span class="n"><span>${o.n}</span>${g.id==="padpos"?"":`<span class="p ${hasInventory&&o.stock===0?"stock-status":""}">${price}</span>`}</span>
+        ${descOf(o)?`<span class="d">${descOf(o)}</span>`:""}${g.id==="board"&&o.id==="hs1"?`<span class="stock-inventory">${o.stock} left</span>`:""}</button>`;
 
       h += `</div>`;
     });
@@ -403,7 +406,7 @@ if (STRIPE_CHECKOUT_ENDPOINT) {
       const response = await fetch(STRIPE_CHECKOUT_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ selections: L.map(l => ({ group: l.g, option: l.o })) })
+        body: JSON.stringify({ currency, selections: L.map(l => ({ group: l.g, option: l.o })) })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not start Stripe Checkout.");
