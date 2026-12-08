@@ -132,7 +132,7 @@ const STEPS = [
 ]}]},
  {t:"Shell",s:"Choose the front and back shell.",g:[
   {id:"shell_f",t:"Front shell",req:true,opts:[
-   {id:"std",n:"OEM Black (Default)",p:0},
+   {id:"std",n:"Stock",p:0},
    {id:"soft",n:"Soft Touch",p:15}
   ]},
   {id:"shell_f_color",t:"Front shell color",req:c=>c.sel.shell_f==="std",show:c=>c.sel.shell_f==="std",default:"black",opts:[
@@ -142,7 +142,7 @@ const STEPS = [
    {id:"purple",n:"Purple",p:0}
   ]},
   {id:"shell_b",t:"Back shell",req:true,opts:[
-   {id:"std",n:"OEM Black",p:0},
+   {id:"std",n:"Stock",p:0},
    {id:"soft",n:"Soft Touch",p:15},
    {id:"splatter",n:"Splatter Grip",p:20}
   ]},

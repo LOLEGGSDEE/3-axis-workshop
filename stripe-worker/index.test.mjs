@@ -65,8 +65,9 @@ test("creates a CAD Checkout Session from server-priced selections", async (t) =
   assert.equal(stripeBody.get("line_items[0][price_data][unit_amount]"), "15700");
   assert.equal(stripeBody.get("line_items[0][price_data][product_data][name]"), "Board: DS4 HyperStrike 1");
   assert.equal(stripeBody.get("line_items[1][price_data][unit_amount]"), "2100");
-  assert.equal(stripeBody.get("metadata[selection_02]"), "Front shell: OEM Black (Default)");
+  assert.equal(stripeBody.get("metadata[selection_02]"), "Front shell: Stock");
   assert.equal(stripeBody.get("metadata[selection_03]"), "Front shell color: Black");
+  assert.equal(stripeBody.get("metadata[selection_04]"), "Back shell: Stock");
   assert.equal(stripeBody.get("metadata[selection_05]"), "Back shell color: Black");
   assert.equal(stripeBody.get("metadata[selection_09]"), "Trigger: Smart Trigger");
   assert.equal(stripeBody.get("metadata[selection_14]"), "Left stick tension: Stock");

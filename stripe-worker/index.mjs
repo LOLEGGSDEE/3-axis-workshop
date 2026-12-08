@@ -12,7 +12,7 @@ const CATALOG = {
     sui: { name: "Board: DS4 Sui", usd: 100 }
   },
   shell_f: {
-    std: { name: "Front shell: OEM Black (Default)", usd: 0 },
+    std: { name: "Front shell: Stock", usd: 0 },
     soft: { name: "Front shell: Soft Touch", usd: 15 }
   },
   shell_f_color: {
@@ -22,7 +22,7 @@ const CATALOG = {
     purple: { name: "Front shell color: Purple", usd: 0 }
   },
   shell_b: {
-    std: { name: "Back shell: OEM Black", usd: 0 },
+    std: { name: "Back shell: Stock", usd: 0 },
     soft: { name: "Back shell: Soft Touch", usd: 15 },
     splatter: { name: "Back shell: Splatter Grip", usd: 20 }
   },
