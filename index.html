@@ -60,8 +60,6 @@ button{font:inherit;cursor:pointer}
 .currency-picker{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 4px;font-size:14px}
 .currency-picker select{font:inherit;border:1px solid #687286;border-radius:8px;padding:6px 9px;background:#fff;color:var(--ink)}
 .currency-note{margin:0 0 12px;color:#aeb8ca;font-size:12px;line-height:1.4}
-.btn.stripe{width:100%;margin-top:10px;background:#635bff}
-.payment-note{font-size:12px;color:#aeb8ca;margin:6px 0 0}
 .banner{max-width:1200px;margin:12px auto 0;padding:12px 16px;border-radius:12px;font-weight:600}
 .banner.ok{background:#dff3e7;color:#14633b;border:1px solid #9bd3b2}
 .banner.warn{background:#fdf0d8;color:#7a4b00;border:1px solid #ecc880}
@@ -101,10 +99,6 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
     <p class="ship-note">Shipping is not included. After your build is finished we will contact you to pay shipping. Free shipping on orders over CA$350 (Canada) or CA$425 (US).</p>
     <div id="toast" role="status"></div>
     <div id="paypal-btn" style="margin-top:12px"></div>
-    <div id="stripe-checkout-wrap" hidden>
-      <button class="btn stripe" id="stripe-checkout" type="button">Pay with Card (Stripe)</button>
-      <p class="payment-note" id="stripe-note">Secure card payment by Stripe. Priced in CAD; your local currency may be shown at checkout.</p>
-    </div>
   </aside>
 </div>
 
@@ -118,7 +112,6 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
 
 <script>
 const SHOP = { name:"3axiscontroller", email:"ozisanchensou@gmail.com", contact:"ozisanchensou@gmail.com", freeShipOver:{CA:350, US:425} };  // CAD; shipping is billed separately after the build, not at checkout
-const STRIPE_CHECKOUT_ENDPOINT = "https://three-axis-checkout.three-axis-checkout.workers.dev/create-checkout-session";
 
 const rearQty = c => +(c.sel.pad||"n0").slice(1);
 
@@ -326,18 +319,6 @@ const toast = m => { $("#toast").textContent=m; setTimeout(()=>$("#toast").textC
 
 render();
 
-// Message shown after returning from Stripe Checkout
-(function(){
-  const q = new URLSearchParams(location.search);
-  const box = $("#pay-banner");
-  if(q.get("paid")==="1"){
-    box.innerHTML = '<div class="banner ok">Payment received. Thank you! We will message you to confirm your final configuration.</div>';
-  } else if(q.get("canceled")==="1"){
-    box.innerHTML = '<div class="banner warn">Payment was canceled. You have not been charged. Your build is still here if you want to try again.</div>';
-  }
-  if(q.has("paid") || q.has("canceled")) history.replaceState(null,"",location.pathname);
-})();
-
 const PAYPAL_CLIENT_ID = "BAAZ-h20VJmdKE98IkcHpQv3eo57D8-ONdmIHnjFXa-COEn5r_ZP2bdOaqOJKCS9eOnsU0jbYLyyOWAK-o";
 const unitPrice = (cur, p) => Math.round(Number(p)*100)/100;
 const cents = n => Math.round(n*100);
@@ -416,40 +397,6 @@ async function mountPayPal(){
   }).render("#paypal-btn");
 }
 mountPayPal();
-
-if (STRIPE_CHECKOUT_ENDPOINT) {
-  $("#stripe-checkout-wrap").hidden = false;
-  $("#stripe-checkout").addEventListener("click", async () => {
-    const button = $("#stripe-checkout");
-    const { L } = renderSummary();
-    if (isPaymentTestOrder(L)) {
-      toast("Stripe cannot process a CA$0.01-only payment. Use PayPal to test this item.");
-      return;
-    }
-    if (!L.length || !STEPS.every((_, i) => stepDone(i))) {
-      toast("Finish all required steps first.");
-      return;
-    }
-
-    button.disabled = true;
-    try {
-      const response = await fetch(STRIPE_CHECKOUT_ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ selections: L.map(l => ({ group: l.g, option: l.o })) })
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not start Stripe Checkout.");
-      if (typeof result.url !== "string" || !result.url.startsWith("https://checkout.stripe.com/")) {
-        throw new Error("Stripe returned an invalid checkout URL.");
-      }
-      window.location.assign(result.url);
-    } catch (error) {
-      toast("Stripe checkout failed: " + error.message);
-      button.disabled = false;
-    }
-  });
-}
 </script>
 </body>
 </html>
