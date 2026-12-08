@@ -81,7 +81,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
 <body>
 <header>
   <h1>3axiscontroller</h1>
-  <p>Customizing builds for the PS4 DualShock 4. Pick your parts step by step. Your build and total price update on the right. We ship to Canada, the US, and Denmark.</p>
+  <p>Customizing builds for the PS4 DualShock 4. Pick your parts step by step. Your build and total price update on the right. We ship to Canada and the US.</p>
 </header>
 <div id="pay-banner"></div>
 
@@ -111,7 +111,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
 <section class="faq">
   <details><summary>Turnaround time</summary><p>Builds are done in order of booking. When your turn comes we message you to confirm the final configuration, then ship within 2 weeks of your confirmation.</p></details>
   
-  <details><summary>Shipping</summary><p>We ship to Canada, the US, and Denmark. Your payment now covers the build only. When your controller is finished and packed, we contact you to pay shipping, then ship it with tracking. Shipping is free for orders over CA$350 in Canada and over CA$425 in the US. Orders to the US may be subject to US import duties and taxes. These are not included in the price and are the customer's responsibility.</p></details>
+  <details><summary>Shipping</summary><p>We ship to Canada and the US. Your payment now covers the build only. When your controller is finished and packed, we contact you to pay shipping, then ship it with tracking. Shipping is free for orders over CA$350 in Canada and over CA$425 in the US. Orders to the US may be subject to US import duties and taxes. These are not included in the price and are the customer's responsibility.</p></details>
   <details><summary>Warranty</summary><p>3-month warranty on the whole controller.</p></details>
 </section>
 <footer>Prices shown are placeholders and may change. Hosted on GitHub Pages.</footer>
@@ -391,9 +391,9 @@ async function mountPayPal(){
       });
     },
     onShippingAddressChange: (data, actions) => {
-      // We ship to Canada, the US, and Denmark.
+      // We ship to Canada and the US only.
       const c = data.shippingAddress && data.shippingAddress.countryCode;
-      if (c && c !== "CA" && c !== "US" && c !== "DK") return actions.reject(data.errors && data.errors.COUNTRY_ERROR);
+      if (c && c !== "CA" && c !== "US") return actions.reject(data.errors && data.errors.COUNTRY_ERROR);
     },
     onApprove: (data, actions) =>
       actions.order.capture().then(async (d) => {

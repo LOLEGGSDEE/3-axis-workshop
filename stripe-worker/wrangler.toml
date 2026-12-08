@@ -6,4 +6,4 @@ workers_dev = true
 [vars]
 SITE_ORIGIN = "https://3axiscontroller.pages.dev"
 SITE_URL = "https://3axiscontroller.pages.dev/"
-SHIPPING_COUNTRIES = "CA,US,DK"
+SHIPPING_COUNTRIES = "CA,US"
