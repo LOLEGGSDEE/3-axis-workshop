@@ -403,7 +403,7 @@ if (STRIPE_CHECKOUT_ENDPOINT) {
       const response = await fetch(STRIPE_CHECKOUT_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currency: "USD", selections: L.map(l => ({ group: l.g, option: l.o })) })
+        body: JSON.stringify({ selections: L.map(l => ({ group: l.g, option: l.o })) })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not start Stripe Checkout.");
