@@ -22,7 +22,9 @@ function validSelections() {
     { group: "fbtn", option: "stock" },
     { group: "dpbtn", option: "stock" },
     { group: "stick_l", option: "alps" },
+    { group: "tension_l", option: "d0" },
     { group: "stick_r", option: "alps" },
+    { group: "tension_r", option: "d0" },
     { group: "caps", option: "stock" },
     { group: "pad", option: "n0" }
   ];
@@ -63,6 +65,8 @@ test("creates a CAD Checkout Session from server-priced selections", async (t) =
   assert.equal(stripeBody.get("line_items[1][price_data][unit_amount]"), "2100");
   assert.equal(stripeBody.get("metadata[selection_02]"), "Front shell: OEM Black (Default)");
   assert.equal(stripeBody.get("metadata[selection_07]"), "Trigger: Smart Trigger");
+  assert.equal(stripeBody.get("metadata[selection_12]"), "Left stick tension: Stock");
+  assert.equal(stripeBody.get("metadata[selection_14]"), "Right stick tension: Stock");
   assert.equal(stripeBody.get("shipping_address_collection[allowed_countries][0]"), "CA");
   assert.equal(stripeBody.get("shipping_address_collection[allowed_countries][1]"), "US");
 });
@@ -93,6 +97,18 @@ test("prices Stock at $50 USD and HyperStrike 1 at $110 USD in Stripe Checkout",
   assert.equal(stripeBodies[0].get("line_items[0][price_data][unit_amount]"), "5000");
   assert.equal(stripeBodies[1].get("line_items[0][price_data][currency]"), "usd");
   assert.equal(stripeBodies[1].get("line_items[0][price_data][unit_amount]"), "11000");
+});
+
+test("rejects orders missing a tension selection for either selected stick", async () => {
+  for (const [group, message] of [
+    ["tension_l", /left stick tension/],
+    ["tension_r", /right stick tension/]
+  ]) {
+    const selections = validSelections().filter((item) => item.group !== group);
+    const response = await worker.fetch(request({ selections }), env);
+    assert.equal(response.status, 400);
+    assert.match((await response.json()).error, message);
+  }
 });
 
 test("rejects cross-origin calls", async () => {

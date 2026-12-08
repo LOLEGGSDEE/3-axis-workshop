@@ -162,6 +162,15 @@ function validateSelections(selections) {
   const motorBoards = new Set(["stock", "fb1k", "hs2"]);
   const touchpadBoards = new Set(["fb8k", "hs2"]);
 
+  for (const [stick, tension, side] of [
+    ["stick_l", "tension_l", "left"],
+    ["stick_r", "tension_r", "right"]
+  ]) {
+    if (selected.has(stick) !== selected.has(tension)) {
+      throw new RequestError(400, `Select the ${side} stick tension when choosing a stick.`);
+    }
+  }
+
   if (motorBoards.has(board) !== selected.has("rumble")) {
     throw new RequestError(400, "Rumble selection does not match the selected board.");
   }

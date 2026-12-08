@@ -180,13 +180,13 @@ const STEPS = [
    {id:"alps",n:"Stock ALPS Stick",p:0},
    {id:"ds13",n:"DS13MAX Stick",p:7.5,d:"Slightly lighter damping, about 20% below stock ALPS, with even resistance around the center."},
    {id:"js13",n:"JS13PRO+ Stick",p:7.5,d:"Slightly firmer damping, close to stock ALPS, with slight variation in resistance around the center."}]},
-  {id:"tension_l",t:"Left stick tension",show:c=>!!c.sel.stick_l,opts:
+  {id:"tension_l",t:"Left stick tension",req:true,show:c=>!!c.sel.stick_l,opts:
    [{id:"d0",n:"Stock",p:0}].concat([20,30,40].map(v=>({id:"d"+v,n:"-"+v+"%",p:10})))},
   {id:"stick_r",t:"Right stick",req:true,opts:[
    {id:"alps",n:"Stock ALPS Stick",p:0},
    {id:"ds13",n:"DS13MAX Stick",p:7.5,d:"Slightly lighter damping, about 20% below stock ALPS, with even resistance around the center."},
    {id:"js13",n:"JS13PRO+ Stick",p:7.5,d:"Slightly firmer damping, close to stock ALPS, with slight variation in resistance around the center."}]},
-  {id:"tension_r",t:"Right stick tension",show:c=>!!c.sel.stick_r,opts:
+  {id:"tension_r",t:"Right stick tension",req:true,show:c=>!!c.sel.stick_r,opts:
    [{id:"d0",n:"Stock",p:0}].concat([20,30,40].map(v=>({id:"d"+v,n:"-"+v+"%",p:10})))},
   {id:"caps",t:"Stick caps",req:true,opts:[
    {id:"stock",n:"Stock",p:0},
