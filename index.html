@@ -31,6 +31,9 @@ legend{font-weight:700;padding:0;margin-bottom:2px}
 .opt img{width:100%;border-radius:8px;margin-bottom:8px;display:block}
 .opt:hover{border-color:#9aa6ba}
 .opt[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px #2f5bff22}
+.opt:disabled{cursor:not-allowed;opacity:.72;background:#eceef2}
+.opt .stock-status{color:#9b1c1c}
+.opt .stock-status:not(:only-child){white-space:nowrap}
 .opt .n{display:flex;justify-content:space-between;gap:8px;font-weight:700}
 .opt .p{color:var(--accent);white-space:nowrap}
 .opt .d{display:block;font-size:13px;color:var(--muted);margin-top:4px}
@@ -113,9 +116,9 @@ const STEPS = [
  {t:"Mainboard",s:"Choose the mainboard for your DualShock 4. Required.",g:[
   {id:"board",t:"Board",req:true,opts:[
    {id:"stock",n:"Stock",p:60,d:"Keep the original DS4 mainboard."},
-   {id:"fb8k",n:"DS4 Firebird A",p:130,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons, analog triggers and capacitive touch sensing (no rumble). Includes a built-in USB-C port."},
-   {id:"fb1k",n:"DS4 Firebird 1K",p:120,d:"1K polling rate, 12-bit sticks, 8 customizable back buttons, analog triggers and rumble (no capacitive touch sensing). Includes a built-in USB-C port."},
-   {id:"hs1",n:"DS4 HyperStrike 1",p:120,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a built-in USB-C port."},
+   {id:"fb8k",n:"DS4 Firebird A",p:130,stock:0,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons, analog triggers and capacitive touch sensing (no rumble). Includes a built-in USB-C port."},
+   {id:"fb1k",n:"DS4 Firebird 1K",p:120,stock:0,d:"1K polling rate, 12-bit sticks, 8 customizable back buttons, analog triggers and rumble (no capacitive touch sensing). Includes a built-in USB-C port."},
+   {id:"hs1",n:"DS4 HyperStrike 1",p:120,stock:2,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a built-in USB-C port."},
    {id:"hs2",n:"DS4 HyperStrike 2",p:130,d:"8K polling rate, 16-bit sticks, 8 customizable back buttons, analog triggers, rumble and gyro. Touchpad optional. Includes a built-in USB-C port."},
    {id:"sui",n:"DS4 Sui",p:100,d:"8K polling rate, 14-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a built-in USB-C port."},
 ]}]},
@@ -231,8 +234,8 @@ function renderStage(){
     h += `<div class="grid">`;
     visOpts(g).forEach(o=>{
       const on = picked(g).includes(o.id);
-      h += `<div><button class="opt" aria-pressed="${on}" data-g="${g.id}" data-o="${o.id}">
-        ${o.img?`<img src="${o.img}" alt="${o.n}">`:""}<span class="n"><span>${o.n}</span>${g.id==="padpos"?"":`<span class="p">${o.p?"+"+fmt(o.p):"Free"}</span>`}</span>
+      h += `<div><button class="opt" aria-pressed="${on}" ${o.stock===0?"disabled aria-disabled=\"true\"":""} data-g="${g.id}" data-o="${o.id}">
+        ${o.img?`<img src="${o.img}" alt="${o.n}">`:""}<span class="n"><span>${o.n}</span>${g.id==="padpos"?"":`<span class="p ${Number.isInteger(o.stock)?"stock-status":""}">${Number.isInteger(o.stock)?(o.stock===0?"Out of stock":`${o.stock} left`):(o.p?"+"+fmt(o.p):"Free")}</span>`}</span>
         ${descOf(o)?`<span class="d">${descOf(o)}</span>`:""}</button>`;
 
       h += `</div>`;
