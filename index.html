@@ -91,10 +91,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
   </div>
   <aside class="sum" aria-label="Your build">
     <h3>Your build <span id="count" style="font-weight:400;color:#8b95aa"></span></h3>
-    <label class="currency-picker" for="currency">Display currency
-      <select id="currency" aria-label="Display currency"><option value="USD" selected>USD</option><option value="CAD">CAD</option></select>
-    </label>
-    <p class="currency-note" id="currency-note">CAD prices use a fixed rate of 1 USD = 1.4255 CAD, rounded to the nearest dollar per item. You pay in the currency selected here.</p>
+    <p class="currency-note" id="currency-note">All prices and payments are in USD. Customers outside the US: Stripe can show your local currency at checkout using its exchange rate, and PayPal converts at its own rate before you confirm.</p>
     <ul id="list"></ul>
     <div class="total"><span>Estimated total</span><b id="total">$0</b></div>
 
@@ -104,7 +101,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
     <div id="paypal-btn" style="margin-top:12px"></div>
     <div id="stripe-checkout-wrap" hidden>
       <button class="btn stripe" id="stripe-checkout" type="button">Pay with Card (Stripe)</button>
-      <p class="payment-note" id="stripe-note">Secure card payment by Stripe. Charged in USD.</p>
+      <p class="payment-note" id="stripe-note">Secure card payment by Stripe. Priced in USD; your local currency may be shown at checkout.</p>
     </div>
   </aside>
 </div>
@@ -212,7 +209,7 @@ let cur = 0;
 const $ = s => document.querySelector(s);
 const EXCHANGE_RATES = {USD:1,CAD:1.4255};
 const CURRENCY_SYMBOLS = {USD:"$",CAD:"CA$"};
-let currency = "USD";
+const currency = "USD";
 const formatAmount = n => Number.isInteger(n) ? String(n) : n.toFixed(2);
 const roundCAD = n => Math.round(Number(n)*EXCHANGE_RATES.CAD);
 const formatCADAmount = n => CURRENCY_SYMBOLS.CAD + formatAmount(Number(n));
@@ -282,13 +279,6 @@ function renderSummary(){
   return {L,total};
 }
 function render(){ prune(); renderStage(); renderSummary(); }
-function updateCurrencyUI(){
-  $("#stripe-note").textContent = "Secure card payment by Stripe. Charged in " + currency + ".";
-}
-$("#currency").addEventListener("change",e=>{
-  currency=e.target.value;
-  renderStage(); renderSummary(); updateCurrencyUI(); mountPayPal();
-});
 
 document.addEventListener("click",e=>{
   const t = e.target.closest("button"); if(!t) return;
@@ -316,7 +306,6 @@ document.addEventListener("click",e=>{
 const toast = m => { $("#toast").textContent=m; setTimeout(()=>$("#toast").textContent="",2500); };
 
 render();
-updateCurrencyUI();
 
 // Message shown after returning from Stripe Checkout
 (function(){
@@ -414,7 +403,7 @@ if (STRIPE_CHECKOUT_ENDPOINT) {
       const response = await fetch(STRIPE_CHECKOUT_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currency, selections: L.map(l => ({ group: l.g, option: l.o })) })
+        body: JSON.stringify({ currency: "USD", selections: L.map(l => ({ group: l.g, option: l.o })) })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not start Stripe Checkout.");
