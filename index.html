@@ -375,6 +375,7 @@ async function mountPayPal(){
       }));
       const total = (items.reduce((sum, item) => sum + cents(Number(item.unit_amount.value)), 0) / 100).toFixed(2);
       return actions.order.create({
+        application_context: { shipping_preference: "GET_FROM_FILE" },
         purchase_units: [{
           description: `${SHOP.name} DS4 build (${L.length} items)`.slice(0, 127),
           amount: {
