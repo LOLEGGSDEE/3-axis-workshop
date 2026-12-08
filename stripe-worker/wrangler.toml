@@ -4,6 +4,6 @@ compatibility_date = "2026-12-07"
 workers_dev = true
 
 [vars]
-SITE_ORIGIN = "https://loleggsdee.github.io"
-SITE_URL = "https://loleggsdee.github.io/3axiscontroller/"
+SITE_ORIGIN = "https://3axiscontroller.pages.dev"
+SITE_URL = "https://3axiscontroller.pages.dev/"
 SHIPPING_COUNTRIES = "CA,US"

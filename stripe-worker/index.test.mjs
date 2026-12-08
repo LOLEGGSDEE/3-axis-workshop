@@ -3,8 +3,8 @@ import test from "node:test";
 import worker from "./index.mjs";
 
 const env = {
-  SITE_ORIGIN: "https://loleggsdee.github.io",
-  SITE_URL: "https://loleggsdee.github.io/3axiscontroller/",
+  SITE_ORIGIN: "https://3axiscontroller.pages.dev",
+  SITE_URL: "https://3axiscontroller.pages.dev/",
   SHIPPING_COUNTRIES: "CA,US",
   STRIPE_SECRET_KEY: "sk_test_example"
 };
