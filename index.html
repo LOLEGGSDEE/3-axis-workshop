@@ -55,4 +55,48 @@ button{font:inherit;cursor:pointer}
 .sum li span:first-child{color:#d5dbe8}
 .sum li button{background:none;border:0;color:#8b95aa;padding:0 4px}
 .empty{color:#8b95aa;font-size:14px;padding:6px 0}
-.ship-note{font-size:12px;color:#aeb8ca;margin
+.ship-note{font-size:12px;color:#aeb8ca;margin:-4px 0 10px;line-height:1.4}
+.total{display:flex;justify-content:space-between;align-items:baseline;margin:12px 0}
+.total b{font-size:30px}
+.currency-picker{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 4px;font-size:14px}
+.currency-picker select{font:inherit;border:1px solid #687286;border-radius:8px;padding:6px 9px;background:#fff;color:var(--ink)}
+.currency-note{margin:0 0 12px;color:#aeb8ca;font-size:12px;line-height:1.4}
+.banner{max-width:1200px;margin:12px auto 0;padding:12px 16px;border-radius:12px;font-weight:600}
+.banner.ok{background:#dff3e7;color:#14633b;border:1px solid #9bd3b2}
+.banner.warn{background:#fdf0d8;color:#7a4b00;border:1px solid #ecc880}
+
+
+
+#toast{font-size:13px;color:#9fe3b8;min-height:20px;margin-top:8px}
+.faq{max-width:1200px;margin:0 auto;padding:0 20px 44px}
+details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:8px}
+summary{cursor:pointer;font-weight:700}
+details p{margin:8px 0 0;color:var(--muted)}
+details a{color:var(--accent);text-decoration:none}
+details a:hover{text-decoration:underline}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.sum{position:static}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>3axiscontroller</h1>
+  <p>Customizing builds for the PS4 DualShock 4. Pick your parts step by step. Your build and total price update on the right. We ship to Canada and the US.</p>
+</header>
+<div id="pay-banner"></div>
+
+<div class="layout">
+  <div>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Steps"></div>
+    <div class="card" id="stage"></div>
+  </div>
+  <aside class="sum" aria-label="Your build">
+    <h3>Your build <span id="count" style="font-weight:400;color:#8b95aa"></span></h3>
+    <p class="currency-note" id="currency-note">All prices and payments are in CAD. Shipping is billed separately after your build is finished.</p>
+    <ul id="list"></ul>
+    <div class="total"><span>Estimated total</span><b id="total">$0</b></div>
+
+
+    
+    <p class="ship-note">Shipping is not included. After your build is finished we will contact you to pay shipping. Free shipping on orders over CA$350 (Canada) or CA
