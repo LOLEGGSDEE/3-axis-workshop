@@ -134,13 +134,25 @@ const STEPS = [
 ]}]},
  {t:"Shell",s:"Choose the front and back shell.",g:[
   {id:"shell_f",t:"Front shell",req:true,opts:[
-   {id:"std",n:"OEM Black (Default)",p:0},
+   {id:"std",n:"Stock",p:0},
    {id:"soft",n:"Soft Touch",p:21}
   ]},
+  {id:"shell_f_color",t:"Front shell color",req:c=>c.sel.shell_f==="std",show:c=>c.sel.shell_f==="std",default:"black",opts:[
+   {id:"red",n:"Red",p:0},
+   {id:"white",n:"White",p:0},
+   {id:"black",n:"Black",p:0},
+   {id:"purple",n:"Purple",p:0}
+  ]},
   {id:"shell_b",t:"Back shell",req:true,opts:[
-   {id:"std",n:"OEM Black",p:0},
+   {id:"std",n:"Stock",p:0},
    {id:"soft",n:"Soft Touch",p:21},
    {id:"splatter",n:"Splatter Grip",p:29}
+  ]},
+  {id:"shell_b_color",t:"Back shell color",req:c=>c.sel.shell_b==="std",show:c=>c.sel.shell_b==="std",default:"black",opts:[
+   {id:"red",n:"Red",p:0},
+   {id:"white",n:"White",p:0},
+   {id:"black",n:"Black",p:0},
+   {id:"purple",n:"Purple",p:0}
   ]}]},{t:"Extras",s:"USB-C port, rumble, touchpad and button switches.",g:[
   {id:"usbc",t:"USB-C port",
    show:c=>c.sel.board==="stock"&&c.sel.shell_b!=="theme",
@@ -232,6 +244,7 @@ function prune(){
     const ok = new Set(visible(g)?visOpts(g).map(o=>o.id):[]);
     if(g.multi){ sel[g.id]=(sel[g.id]||[]).filter(id=>ok.has(id)); if(g.max && visible(g)) sel[g.id]=sel[g.id].slice(0,g.max(ctx())); }
     else if(sel[g.id] && !ok.has(sel[g.id])) delete sel[g.id];
+    if(!g.multi && !sel[g.id] && g.default && visible(g) && ok.has(g.default)) sel[g.id]=g.default;
   });
 }
 const isReq = g => typeof g.req==="function" ? g.req(ctx()) : g.req;

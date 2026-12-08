@@ -67,9 +67,9 @@ test("creates a CAD Checkout Session from server-priced selections", async (t) =
   assert.equal(stripeBody.get("line_items[1][price_data][unit_amount]"), "2100");
   assert.equal(stripeBody.get("success_url"), `${env.SITE_URL}?paid=1&session_id={CHECKOUT_SESSION_ID}`);
   assert.equal(stripeBody.get("cancel_url"), `${env.SITE_URL}?canceled=1`);
-  assert.equal(stripeBody.get("metadata[selection_02]"), "Front shell: OEM Black");
+  assert.equal(stripeBody.get("metadata[selection_02]"), "Front shell: Stock");
   assert.equal(stripeBody.get("metadata[selection_03]"), "Front shell color: Black");
-  assert.equal(stripeBody.get("metadata[selection_04]"), "Back shell: OEM Black");
+  assert.equal(stripeBody.get("metadata[selection_04]"), "Back shell: Stock");
   assert.equal(stripeBody.get("metadata[selection_05]"), "Back shell color: Black");
   assert.equal(stripeBody.get("metadata[selection_09]"), "Trigger: Smart Trigger");
   assert.equal(stripeBody.get("metadata[selection_14]"), "Left stick tension: Stock");
@@ -171,25 +171,6 @@ test("prices Stock at $60 USD and HyperStrike 1 at $120 USD in Stripe Checkout",
   assert.equal(stripeBodies[1].get("line_items[0][price_data][unit_amount]"), "12000");
 });
 
-test("accepts the configurator's default OEM shell selections without color fields", async (t) => {
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (input) => {
-    if (String(input).startsWith("https://api.frankfurter.dev/")) {
-      return Response.json([{ base: "USD", quote: "CAD", rate: 1.4255, date: "2026-12-07" }]);
-    }
-    return Response.json({ url: "https://checkout.stripe.com/c/pay/cs_test_defaults" });
-  };
-  t.after(() => { globalThis.fetch = originalFetch; });
-
-  const selections = validSelections().filter((item) =>
-    item.group !== "shell_f_color" && item.group !== "shell_b_color"
-  );
-  const response = await worker.fetch(request({ currency: "USD", selections }), env);
-
-  assert.equal(response.status, 200);
-  assert.equal((await response.json()).url, "https://checkout.stripe.com/c/pay/cs_test_defaults");
-});
-
 test("rejects orders missing a tension selection for either selected stick", async () => {
   for (const [group, message] of [
     ["tension_l", /left stick tension/],
@@ -240,11 +221,16 @@ test("rejects out-of-stock boards and invalid rear-position counts", async () =>
   assert.match((await positionResponse.json()).error, /rear position/);
 });
 
-test("rejects color selections for non-OEM shells", async () => {
+test("requires OEM shell colors and rejects colors for non-OEM shells", async () => {
   for (const [shellGroup, colorGroup, side] of [
     ["shell_f", "shell_f_color", "Front"],
     ["shell_b", "shell_b_color", "Back"]
   ]) {
+    const missingColor = validSelections().filter((item) => item.group !== colorGroup);
+    const missingResponse = await worker.fetch(request({ selections: missingColor }), env);
+    assert.equal(missingResponse.status, 400);
+    assert.match((await missingResponse.json()).error, new RegExp(`${side} shell color`));
+
     const nonOem = validSelections().map((item) =>
       item.group === shellGroup ? { group: shellGroup, option: "soft" } : item
     );
