@@ -15,6 +15,8 @@ The Worker currently collects shipping addresses for Canada and the United State
 
 The Worker creates a CAD Checkout Session using the current USD-to-CAD reference rate and rounds each option to the nearest whole CAD dollar, matching the configurator. Paid options appear as Stripe line items; the full selected configuration, including free/default choices, is saved to Checkout Session and PaymentIntent metadata.
 
+OEM front and back shells each require a color selection (Red, White, Black, or Purple); the configurator defaults both to Black. Shell colors are free, and the Worker rejects color selections when the corresponding shell is not OEM.
+
 ## Test
 
 Run the local Worker tests with `node --test stripe-worker/index.test.mjs`. The tests mock Stripe and the exchange-rate service; they do not create a real Checkout Session.

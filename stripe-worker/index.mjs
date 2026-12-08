@@ -15,10 +15,22 @@ const CATALOG = {
     std: { name: "Front shell: OEM Black (Default)", usd: 0 },
     soft: { name: "Front shell: Soft Touch", usd: 15 }
   },
+  shell_f_color: {
+    red: { name: "Front shell color: Red", usd: 0 },
+    white: { name: "Front shell color: White", usd: 0 },
+    black: { name: "Front shell color: Black", usd: 0 },
+    purple: { name: "Front shell color: Purple", usd: 0 }
+  },
   shell_b: {
     std: { name: "Back shell: OEM Black", usd: 0 },
     soft: { name: "Back shell: Soft Touch", usd: 15 },
     splatter: { name: "Back shell: Splatter Grip", usd: 20 }
+  },
+  shell_b_color: {
+    red: { name: "Back shell color: Red", usd: 0 },
+    white: { name: "Back shell color: White", usd: 0 },
+    black: { name: "Back shell color: Black", usd: 0 },
+    purple: { name: "Back shell color: Purple", usd: 0 }
   },
   usbc: { yes: { name: "USB-C port: USB-C port", usd: 15 } },
   rumble: {
@@ -159,6 +171,15 @@ function validateSelections(selections) {
 
   const one = (group) => selected.get(group)?.[0];
   const board = one("board");
+  for (const [shell, color, side] of [
+    ["shell_f", "shell_f_color", "Front"],
+    ["shell_b", "shell_b_color", "Back"]
+  ]) {
+    const usesOemShell = one(shell) === "std";
+    if (usesOemShell !== selected.has(color)) {
+      throw new RequestError(400, `${side} shell color must match the selected shell.`);
+    }
+  }
   const motorBoards = new Set(["stock", "fb1k", "hs2"]);
   const touchpadBoards = new Set(["fb8k", "hs2"]);
 

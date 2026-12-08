@@ -13,7 +13,9 @@ function validSelections() {
   return [
     { group: "board", option: "hs1" },
     { group: "shell_f", option: "std" },
+    { group: "shell_f_color", option: "black" },
     { group: "shell_b", option: "std" },
+    { group: "shell_b_color", option: "black" },
     { group: "tpsw", option: "stock" },
     { group: "menusw", option: "stock" },
     { group: "pssw", option: "stock" },
@@ -64,11 +66,40 @@ test("creates a CAD Checkout Session from server-priced selections", async (t) =
   assert.equal(stripeBody.get("line_items[0][price_data][product_data][name]"), "Board: DS4 HyperStrike 1");
   assert.equal(stripeBody.get("line_items[1][price_data][unit_amount]"), "2100");
   assert.equal(stripeBody.get("metadata[selection_02]"), "Front shell: OEM Black (Default)");
-  assert.equal(stripeBody.get("metadata[selection_07]"), "Trigger: Smart Trigger");
-  assert.equal(stripeBody.get("metadata[selection_12]"), "Left stick tension: Stock");
-  assert.equal(stripeBody.get("metadata[selection_14]"), "Right stick tension: Stock");
+  assert.equal(stripeBody.get("metadata[selection_03]"), "Front shell color: Black");
+  assert.equal(stripeBody.get("metadata[selection_05]"), "Back shell color: Black");
+  assert.equal(stripeBody.get("metadata[selection_09]"), "Trigger: Smart Trigger");
+  assert.equal(stripeBody.get("metadata[selection_14]"), "Left stick tension: Stock");
+  assert.equal(stripeBody.get("metadata[selection_16]"), "Right stick tension: Stock");
+  assert.equal(stripeBody.get("payment_intent_data[metadata][selection_03]"), "Front shell color: Black");
   assert.equal(stripeBody.get("shipping_address_collection[allowed_countries][0]"), "CA");
   assert.equal(stripeBody.get("shipping_address_collection[allowed_countries][1]"), "US");
+});
+
+test("records selected OEM shell colors as free Checkout metadata", async (t) => {
+  const originalFetch = globalThis.fetch;
+  let stripeBody;
+  globalThis.fetch = async (input, init) => {
+    if (String(input).startsWith("https://api.frankfurter.dev/")) {
+      return Response.json([{ base: "USD", quote: "CAD", rate: 1.4255, date: "2026-12-07" }]);
+    }
+    stripeBody = new URLSearchParams(init.body);
+    return Response.json({ url: "https://checkout.stripe.com/c/pay/cs_test_colors" });
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+
+  const selections = validSelections().map((item) => {
+    if (item.group === "shell_f_color") return { ...item, option: "purple" };
+    if (item.group === "shell_b_color") return { ...item, option: "red" };
+    return item;
+  });
+  const response = await worker.fetch(request({ currency: "USD", selections }), env);
+
+  assert.equal(response.status, 200);
+  assert.equal(stripeBody.get("metadata[selection_03]"), "Front shell color: Purple");
+  assert.equal(stripeBody.get("metadata[selection_05]"), "Back shell color: Red");
+  assert.equal(stripeBody.get("payment_intent_data[metadata][selection_05]"), "Back shell color: Red");
+  assert.equal(stripeBody.get("line_items[1][price_data][product_data][name]"), "Trigger: Smart Trigger");
 });
 
 test("prices Stock at $50 USD and HyperStrike 1 at $110 USD in Stripe Checkout", async (t) => {
@@ -147,4 +178,23 @@ test("rejects out-of-stock boards and invalid rear-position counts", async () =>
   const positionResponse = await worker.fetch(request({ selections: missingPosition }), env);
   assert.equal(positionResponse.status, 400);
   assert.match((await positionResponse.json()).error, /rear position/);
+});
+
+test("requires a color for OEM shells and rejects colors for non-OEM shells", async () => {
+  for (const [shellGroup, colorGroup, side] of [
+    ["shell_f", "shell_f_color", "Front"],
+    ["shell_b", "shell_b_color", "Back"]
+  ]) {
+    const missingColor = validSelections().filter((item) => item.group !== colorGroup);
+    const missingResponse = await worker.fetch(request({ selections: missingColor }), env);
+    assert.equal(missingResponse.status, 400);
+    assert.match((await missingResponse.json()).error, new RegExp(`${side} shell color`));
+
+    const nonOem = validSelections().map((item) =>
+      item.group === shellGroup ? { group: shellGroup, option: "soft" } : item
+    );
+    const nonOemResponse = await worker.fetch(request({ selections: nonOem }), env);
+    assert.equal(nonOemResponse.status, 400);
+    assert.match((await nonOemResponse.json()).error, new RegExp(`${side} shell color`));
+  }
 });
