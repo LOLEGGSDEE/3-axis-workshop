@@ -275,7 +275,7 @@ async function createCheckoutSession(products, env, currency) {
     params.set(`${prefix}[price_data][product_data][name]`, product.name.slice(0, 127));
   });
 
-  const countries = (env.SHIPPING_COUNTRIES || "CA,US").split(",").map((country) => country.trim());
+  const countries = (env.SHIPPING_COUNTRIES || "CA,US,DK").split(",").map((country) => country.trim());
   if (countries.length === 0 || countries.some((country) => !/^[A-Z]{2}$/.test(country))) {
     throw new Error("Shipping country configuration is invalid.");
   }

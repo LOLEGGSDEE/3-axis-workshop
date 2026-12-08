@@ -5,7 +5,7 @@ import worker from "./index.mjs";
 const env = {
   SITE_ORIGIN: "https://3axiscontroller.pages.dev",
   SITE_URL: "https://3axiscontroller.pages.dev/",
-  SHIPPING_COUNTRIES: "CA,US",
+  SHIPPING_COUNTRIES: "CA,US,DK",
   STRIPE_SECRET_KEY: "sk_test_example"
 };
 
@@ -77,6 +77,7 @@ test("creates a CAD Checkout Session from server-priced selections", async (t) =
   assert.equal(stripeBody.get("payment_intent_data[metadata][selection_03]"), "Front shell color: Black");
   assert.equal(stripeBody.get("shipping_address_collection[allowed_countries][0]"), "CA");
   assert.equal(stripeBody.get("shipping_address_collection[allowed_countries][1]"), "US");
+  assert.equal(stripeBody.get("shipping_address_collection[allowed_countries][2]"), "DK");
 });
 
 test("prices the payment test item at one cent in CAD", async (t) => {
