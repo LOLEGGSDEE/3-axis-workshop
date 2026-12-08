@@ -245,7 +245,7 @@ function renderStage(){
     visOpts(g).forEach(o=>{
       const on = picked(g).includes(o.id);
       const hasInventory = Number.isInteger(o.stock);
-      const price = g.id==="board"&&o.id==="hs1" ? "$110 USD" : hasInventory ? (o.stock===0?"Out of stock":`${o.stock} left`) : (o.p?"+"+fmt(o.p):"Free");
+      const price = g.id==="board"&&o.id==="hs1" ? "$110" : hasInventory ? (o.stock===0?"Out of stock":`${o.stock} left`) : (o.p?"+"+fmt(o.p):"Free");
       h += `<div><button class="opt" aria-pressed="${on}" ${o.stock===0?"disabled aria-disabled=\"true\"":""} data-g="${g.id}" data-o="${o.id}">
         ${o.img?`<img src="${o.img}" alt="${o.n}">`:""}<span class="n"><span>${o.n}</span>${g.id==="padpos"?"":`<span class="p ${hasInventory&&o.stock===0?"stock-status":""}">${price}</span>`}</span>
         ${descOf(o)?`<span class="d">${descOf(o)}</span>`:""}${g.id==="board"&&o.id==="hs1"?`<span class="stock-inventory">${o.stock} left</span>`:""}</button>`;
