@@ -324,10 +324,22 @@ if (window.paypal) {
         toast("Finish all required steps first.");
         return Promise.reject(new Error("Incomplete build"));
       }
+      const items = L.map(l => ({
+        name: l.label.slice(0, 127),
+        quantity: "1",
+        unit_amount: { currency_code: "USD", value: l.p.toFixed(2) }
+      }));
       return actions.order.create({
         purchase_units: [{
           description: `${SHOP.name} DS4 build (${L.length} items)`.slice(0, 127),
-          amount: { currency_code: "USD", value: total.toFixed(2) }
+          amount: {
+            currency_code: "USD",
+            value: total.toFixed(2),
+            breakdown: {
+              item_total: { currency_code: "USD", value: total.toFixed(2) }
+            }
+          },
+          items
         }]
       });
     },
