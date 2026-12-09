@@ -425,7 +425,7 @@ render();
 
 const PAYPAL_CLIENT_ID = "BAAZ-h20VJmdKE98IkcHpQv3eo57D8-ONdmIHnjFXa-COEn5r_ZP2bdOaqOJKCS9eOnsU0jbYLyyOWAK-o";
 // 部署 worker.js 后，把下面的地址替换成你的 Cloudflare Worker 地址（例如 https://3axis-pay.你的子域名.workers.dev）
-const WORKER_URL = "https://YOUR-WORKER.workers.dev";
+const WORKER_URL = "https://3axispaypalcheckout.three-axis-checkout.workers.dev";
 const unitPrice = (cur, p) => Math.round(Number(p)*100)/100;
 const cents = n => Math.round(n*100);
 
