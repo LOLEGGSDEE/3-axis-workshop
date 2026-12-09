@@ -186,12 +186,12 @@ const rearQty = c => +(c.sel.pad||"n0").slice(1);
 const STEPS = [
  {t:"Mainboard",s:"Choose the mainboard for your DualShock 4. Required.",g:[
   {id:"board",t:"Board",req:true,opts:[
-   {id:"stock",n:"Stock",p:86,d:"Keep the original DS4 mainboard."},
-   {id:"fb8k",n:"DS4 Firebird A",p:185,stock:0,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons, analog triggers and capacitive touch sensing (no rumble). Includes a built-in USB-C port."},
-   {id:"fb1k",n:"DS4 Firebird 1K",p:171,stock:0,d:"1K polling rate, 12-bit sticks, 8 customizable back buttons, analog triggers (no capacitive touch sensing; rumble optional). Includes a built-in USB-C port."},
-   {id:"hs1",n:"DS4 HyperStrike 1",p:171,stock:2,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a built-in USB-C port."},
-   {id:"hs2",n:"DS4 HyperStrike 2",p:185,d:"8K polling rate, 16-bit sticks, 8 customizable back buttons, analog triggers and gyro. Touchpad and rumble optional. Includes a built-in USB-C port."},
-   {id:"sui",n:"DS4 Sui",p:143,d:"8K polling rate, 14-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a built-in USB-C port."},
+   {id:"stock",n:"Stock",p:70,d:"Keep the original DS4 mainboard."},
+   {id:"fb8k",n:"DS4 Firebird A",p:160,stock:0,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons, analog triggers and capacitive touch sensing (no rumble). Includes a built-in USB-C port."},
+   {id:"fb1k",n:"DS4 Firebird 1K",p:130,stock:0,d:"1K polling rate, 12-bit sticks, 8 customizable back buttons, analog triggers (no capacitive touch sensing; rumble optional). Includes a built-in USB-C port."},
+   {id:"hs1",n:"DS4 HyperStrike 1",p:120,stock:2,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a built-in USB-C port."},
+   {id:"hs2",n:"DS4 HyperStrike 2",p:150,d:"8K polling rate, 16-bit sticks, 8 customizable back buttons, analog triggers and gyro. Touchpad and rumble optional. Includes a built-in USB-C port."},
+   {id:"sui",n:"DS4 Sui",p:100,d:"8K polling rate, 14-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a built-in USB-C port."},
 ]}]},
  {t:"Shell",s:"Choose your shell and optional Splatter Grip back shell.",g:[
   {id:"shell_f",t:"Shells",req:true,opts:[
@@ -263,20 +263,20 @@ const STEPS = [
  {t:"Analog sticks",s:"Choose the left and right stick separately, each with its own tension, plus caps.",g:[
   {id:"stick_l",t:"Left stick",req:true,opts:[
    {id:"alps",n:"Stock ALPS Stick",p:0},
-   {id:"ds13",n:"DS13MAX Stick",p:11,d:"Slightly lighter damping, about 20% below stock ALPS, with even resistance around the center."},
-   {id:"js13",n:"JS13PRO+ Stick",p:11,d:"Slightly firmer damping, close to stock ALPS, with slight variation in resistance around the center."}]},
+   {id:"ds13",n:"DS13MAX Stick",p:10,d:"Slightly lighter damping, about 20% below stock ALPS, with even resistance around the center."},
+   {id:"js13",n:"JS13PRO+ Stick",p:10,d:"Slightly firmer damping, close to stock ALPS, with slight variation in resistance around the center."}]},
   {id:"tension_l",t:"Left stick tension",show:c=>!!c.sel.stick_l,compact:true,opts:
    [{id:"d0",n:"Stock",p:0}].concat([20,30,40].map(v=>({id:"d"+v,n:"-"+v+"%",p:10})))},
   {id:"stick_r",t:"Right stick",req:true,opts:[
    {id:"alps",n:"Stock ALPS Stick",p:0},
-   {id:"ds13",n:"DS13MAX Stick",p:11,d:"Slightly lighter damping, about 20% below stock ALPS, with even resistance around the center."},
-   {id:"js13",n:"JS13PRO+ Stick",p:11,d:"Slightly firmer damping, close to stock ALPS, with slight variation in resistance around the center."}]},
+   {id:"ds13",n:"DS13MAX Stick",p:10,d:"Slightly lighter damping, about 20% below stock ALPS, with even resistance around the center."},
+   {id:"js13",n:"JS13PRO+ Stick",p:10,d:"Slightly firmer damping, close to stock ALPS, with slight variation in resistance around the center."}]},
   {id:"tension_r",t:"Right stick tension",show:c=>!!c.sel.stick_r,compact:true,opts:
    [{id:"d0",n:"Stock",p:0}].concat([20,30,40].map(v=>({id:"d"+v,n:"-"+v+"%",p:10})))},
   {id:"caps",t:"Stick caps",req:true,opts:[
    {id:"stock",n:"Stock",p:0},
-   {id:"lj",n:"Lead Joy Magic Cap 2.0",p:21,img:"leadjoy-magic-cap-2.jpg"},
-   {id:"zd",n:"ZD stick Cap",p:21,img:"zd-stick-cap.jpg"}]}]},
+   {id:"lj",n:"Lead Joy Magic Cap 2.0",p:20,img:"leadjoy-magic-cap-2.jpg"},
+   {id:"zd",n:"ZD stick Cap",p:20,img:"zd-stick-cap.jpg"}]}]},
  {t:"Rear button",s:"Choose how many rear buttons you want, their positions, switch force, and cap.",g:[
   {id:"pad",t:"Rear Button Quantity",req:true,
    note:"Choose 2, 4, or 6 rear buttons (or None).",
