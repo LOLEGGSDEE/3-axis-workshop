@@ -20,6 +20,16 @@ header p{margin:0;color:#b9c3d8;max-width:60ch;font-size:15px}
 .hero-mark{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#d7e2ff;font-size:12px;font-weight:700;letter-spacing:.04em;backdrop-filter:blur(6px)}
 .hero-mark svg{width:22px;height:22px;color:#7aa2ff;flex-shrink:0}
 .layout{max-width:1200px;margin:0 auto;padding:16px 20px 24px;display:grid;grid-template-columns:1fr 340px;gap:22px;align-items:start}
+.mode-switch{display:inline-flex;gap:8px;padding:5px;background:#131823;border:1px solid var(--line);border-radius:14px;margin-bottom:14px}
+.mode-btn{border:0;border-radius:10px;padding:9px 16px;font-weight:700;font-size:14px;background:transparent;color:var(--muted);transition:background .15s ease,color .15s ease,transform .12s ease}
+.mode-btn:hover{color:var(--ink)}
+.mode-btn.active{background:linear-gradient(135deg,#4c74ff,#2f5bff);color:#fff;box-shadow:0 6px 14px rgba(47,91,255,.32)}
+.inc-card{background:#161c29;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:6px}
+.inc-card h3{margin:0 0 10px;font-size:16px;font-weight:800;color:var(--ink)}
+.inc-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.inc-row:last-child{border-bottom:0;padding-bottom:2px}
+.inc-row span:first-child{color:var(--muted)}
+.inc-row span:last-child{font-weight:700;color:var(--ink);text-align:right}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .tab{width:38px;height:38px;border-radius:50%;background:#161c29;border:1px solid #2a3348;font-weight:700;color:var(--muted);padding:0;transition:transform .15s ease,border-color .15s ease,background .15s ease}
 .tab:hover{transform:translateY(-1px);border-color:#4b5a7a;color:var(--ink)}
@@ -144,6 +154,10 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
 
 <div class="layout">
   <div>
+    <div class="mode-switch" role="tablist" aria-label="Build mode">
+      <button class="mode-btn active" id="mode-custom" data-mode="custom" role="tab" aria-selected="true">7-Step Custom Build</button>
+      <button class="mode-btn" id="mode-prebuild" data-mode="prebuild" role="tab" aria-selected="false">Pre-built (HS2)</button>
+    </div>
     <div class="tabs" id="tabs" role="tablist" aria-label="Steps"></div>
     <div class="card" id="stage"></div>
   </div>
@@ -321,6 +335,35 @@ const STEPS = [
 
 const sel = {};
 let cur = 0;
+let mode = "custom";
+let prebuildColor = "";
+let prebuildStick = "";
+let prebuildCap = "";
+const PREBUILD_PRICE = 350;
+const PREBUILD_CAPS = [
+ {id:"stock",n:"Stock"},
+ {id:"lj",n:"Lead Joy Magic Cap 2.0"},
+ {id:"zd",n:"ZD Stick Cap"}
+];
+const PREBUILD_STICKS = [
+ {id:"stock",n:"Stock"},
+ {id:"js13pro",n:"JS13Pro+"},
+ {id:"ds13pro",n:"DS13Pro+"}
+];
+const PREBUILD_COLORS = [
+ {id:"black",n:"Black"},
+ {id:"white",n:"White"},
+ {id:"wine",n:"Wine Red"},
+ {id:"alpine",n:"Alpine Green"},
+ {id:"orange",n:"Orange"}
+];
+const PREBUILD_SPECS = [
+ ["Board", "Hyper Strike 2 (HS2)"],
+ ["Shell", "Soft Touch"],
+ ["Face buttons & D-Pad", "Smart Switch"],
+ ["Bumpers and triggers", "Smart Switch"],
+ ["Rear buttons", "2 Anti-Slip Dotted Button"]
+];
 const $ = s => document.querySelector(s);
 const EXCHANGE_RATES = {USD:1,CAD:1}; // prices are already in CAD
 const CURRENCY_SYMBOLS = {USD:"$",CAD:"CA$"};
@@ -349,7 +392,35 @@ const isReq = g => typeof g.req==="function" ? g.req(ctx()) : g.req;
 const descOf = o => typeof o.d==="function" ? o.d(ctx()) : o.d;
 function stepDone(i){ return STEPS[i].g.filter(visible).every(g=>(!isReq(g)||sel[g.id])&&(g.id!=="padpos"||picked(g).length===rearQty(ctx())/2)); }
 
+function renderPrebuild(){
+  const colorBtns = PREBUILD_COLORS.map(c=>{
+    const on = prebuildColor===c.id;
+    return `<div><button class="opt" aria-pressed="${on}" data-pb-color="${c.id}"><span class="n"><span>${c.n}</span><span class="p">Free</span></span></button></div>`;
+  }).join("");
+  const stickBtns = PREBUILD_STICKS.map(s=>{
+    const on = prebuildStick===s.id;
+    return `<div><button class="opt" aria-pressed="${on}" data-pb-stick="${s.id}"><span class="n"><span>${s.n}</span><span class="p">Free</span></span></button></div>`;
+  }).join("");
+  const capBtns = PREBUILD_CAPS.map(c=>{
+    const on = prebuildCap===c.id;
+    return `<div><button class="opt" aria-pressed="${on}" data-pb-cap="${c.id}"><span class="n"><span>${c.n}</span><span class="p">Free</span></span></button></div>`;
+  }).join("");
+  const specRows = PREBUILD_SPECS.map(([k,v])=>{
+    const val = (k==="Shell" && prebuildColor) ? `${v} (${PREBUILD_COLORS.find(x=>x.id===prebuildColor).n})` : v;
+    return `<div class="inc-row"><span>${k}</span><span>${val}</span></div>`;
+  }).join("");
+  $("#tabs").style.display = "none";
+  $("#stage").innerHTML = `<h2>Hyper Strike 2 (HS2) Pre-built</h2>
+    <p class="sub">Ready-to-build Hyper Strike 2 (HS2) with Soft Touch shell (${fmt(PREBUILD_PRICE)}). Choose your shell color, joystick module, and stick caps below.</p>
+    <fieldset><legend>Soft Touch color<span class="tag">Required</span></legend><div class="grid row">${colorBtns}</div></fieldset>
+    <fieldset><legend>Joystick module<span class="tag">Required</span></legend><div class="grid row">${stickBtns}</div></fieldset>
+    <fieldset><legend>Stick caps<span class="tag">Required</span></legend><div class="grid row">${capBtns}</div></fieldset>
+    <div class="inc-card"><h3>Included in every build</h3>${specRows}</div>`;
+}
+
 function renderStage(){
+  if(mode==="prebuild"){ renderPrebuild(); return; }
+  $("#tabs").style.display = "";
   const s = STEPS[cur];
   let h = `<h2>Step ${cur+1} of ${STEPS.length}: ${s.t}</h2><p class="sub">${s.s}</p>`;
   s.g.filter(visible).forEach(g=>{
@@ -390,6 +461,25 @@ function lines(){
 }
 
 function renderSummary(){
+  if(mode==="prebuild"){
+    const colorObj = PREBUILD_COLORS.find(x=>x.id===prebuildColor);
+    const stickObj = PREBUILD_STICKS.find(x=>x.id===prebuildStick);
+    const capObj = PREBUILD_CAPS.find(x=>x.id===prebuildCap);
+    const items = [
+      `<li><span>Board: Hyper Strike 2 (HS2)</span><span>Included</span></li>`,
+      `<li><span>Shell: Soft Touch</span><span>Included</span></li>`,
+      colorObj ? `<li><span>Soft Touch color: ${colorObj.n}</span><span>Free</span></li>` : `<li class="empty">Select a Soft Touch color.</li>`,
+      stickObj ? `<li><span>Joystick module: ${stickObj.n}</span><span>Free</span></li>` : `<li class="empty">Select a Joystick module.</li>`,
+      capObj ? `<li><span>Stick caps: ${capObj.n}</span><span>Free</span></li>` : `<li class="empty">Select Stick caps.</li>`,
+      `<li><span>Face buttons & D-Pad: Smart Switch</span><span>Included</span></li>`,
+      `<li><span>Bumpers and triggers: Smart Switch</span><span>Included</span></li>`,
+      `<li><span>Rear buttons: 2 Anti-Slip Dotted Button</span><span>Included</span></li>`
+    ];
+    $("#count").textContent = "(Pre-built)";
+    $("#list").innerHTML = items.join("");
+    $("#total").textContent = fmt(PREBUILD_PRICE);
+    return {L:[{g:"prebuild",o:prebuildColor||"none",label:"Hyper Strike 2 (HS2) Pre-built",p:PREBUILD_PRICE}],total:PREBUILD_PRICE};
+  }
   const L = lines(), total = L.reduce((a,b)=>a+b.p,0);
   $("#count").textContent = L.length ? `(${L.length} items)` : "";
   $("#list").innerHTML = L.length ? L.map(l=>`<li><span>${l.label}</span><span>${l.p?fmt(l.p):"Free"} <button data-rm="${l.g}|${l.o}" aria-label="Remove">×</button></span></li>`).join("") : `<li class="empty">Nothing selected yet.</li>`;
@@ -402,6 +492,17 @@ function render(){ prune(); renderStage(); renderSummary(); }
 document.addEventListener("click",e=>{
   const t = e.target.closest("button"); if(!t) return;
   const d = t.dataset;
+  if(d.mode){
+    mode = d.mode;
+    $("#mode-custom").classList.toggle("active", mode==="custom");
+    $("#mode-prebuild").classList.toggle("active", mode==="prebuild");
+    $("#mode-custom").setAttribute("aria-selected", String(mode==="custom"));
+    $("#mode-prebuild").setAttribute("aria-selected", String(mode==="prebuild"));
+    render(); return;
+  }
+  if(d.pbColor){ prebuildColor = d.pbColor; render(); return; }
+  if(d.pbStick){ prebuildStick = d.pbStick; render(); return; }
+  if(d.pbCap){ prebuildCap = d.pbCap; render(); return; }
   if(d.s!==undefined){ cur=+d.s; renderStage(); return; }
   if(d.rm){ const [g,o]=d.rm.split("|"); const gr=GROUPS.find(x=>x.id===g);
     if(gr.multi) sel[g]=sel[g].filter(x=>x!==o); else delete sel[g]; render(); return; }
@@ -453,10 +554,17 @@ async function mountPayPal(){
   pp.Buttons({
     style: { layout: "vertical", shape: "rect", label: "pay" },
     createOrder: async () => {
-      const { L } = renderSummary();
-      if (!L.length || !STEPS.every((_, i) => stepDone(i))) {
-        toast("Finish all required steps first.");
-        throw new Error("Incomplete build");
+      if (mode === "prebuild") {
+        if (!prebuildColor || !prebuildStick || !prebuildCap) {
+          toast("Select a Soft Touch color, Joystick module, and Stick caps first.");
+          throw new Error("Incomplete build");
+        }
+      } else {
+        const { L } = renderSummary();
+        if (!L.length || !STEPS.every((_, i) => stepDone(i))) {
+          toast("Finish all required steps first.");
+          throw new Error("Incomplete build");
+        }
       }
       if (WORKER_URL.includes("YOUR-WORKER")) {
         toast("Please configure WORKER_URL first.");
@@ -465,7 +573,7 @@ async function mountPayPal(){
       const res = await fetch(`${WORKER_URL}/create-order`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sel })
+        body: JSON.stringify(mode === "prebuild" ? { mode: "prebuild", prebuildColor, prebuildStick, prebuildCap, total: PREBUILD_PRICE } : { sel })
       });
       const data = await res.json();
       if (!res.ok || !data.id) {
