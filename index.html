@@ -198,25 +198,27 @@ const STEPS = [
    {id:"std",n:"Stock",p:0},
    {id:"soft",n:"Soft Touch",p:35,d:"Includes soft-touch front shell, back shell, and USB-C port."}
   ]},
-  {id:"shell_f_color",t:"Shell color",req:c=>c.sel.shell_f==="std",show:c=>c.sel.shell_f==="std",default:"black",opts:[
+  {id:"shell_f_color",t:"Shell color",req:c=>c.sel.shell_f==="std",show:c=>c.sel.shell_f==="std",default:"black",compact:true,opts:[
    {id:"red",n:"Red",p:0},
    {id:"white",n:"White",p:0},
    {id:"black",n:"Black",p:0},
    {id:"purple",n:"Purple",p:0}
   ]},
-  {id:"shell_f_color_soft",t:"Soft Touch color",req:c=>c.sel.shell_f==="soft",show:c=>c.sel.shell_f==="soft",opts:[
+  {id:"shell_f_color_soft",t:"Soft Touch color",req:c=>c.sel.shell_f==="soft",show:c=>c.sel.shell_f==="soft",compact:true,opts:[
    {id:"black",n:"Black",p:0},
    {id:"white",n:"White",p:0},
    {id:"wine",n:"Wine Red",p:0},
    {id:"alpine",n:"Alpine Green",p:0},
    {id:"orange",n:"Orange",p:0}
   ]},
-  {id:"shell_b_splatter",t:"Splatter Grip",note:"Optional anti-slip splatter back shell (+CA$20). Click again to deselect.",opts:[
-   {id:"black_dot",n:"Black Splatter",p:20,img:"splatter-black.jpg"},
-   {id:"red_dot",n:"Red Splatter",p:20,img:"splatter-red.jpg"},
-   {id:"white_dot",n:"White Splatter",p:20,img:"splatter-white.jpg"},
-   {id:"gray_white_dot",n:"Light Gray White Splatter",p:20,img:"splatter-gray-white.jpg"},
-   {id:"blue_dot",n:"Blue Splatter",p:20,img:"splatter-blue.jpg"}
+  {id:"shell_b_splatter_on",t:"Splatter Back Shell",
+   opts:[{id:"yes",n:"Splatter Grip",p:20,d:"Optional anti-slip splatter back shell."}]},
+  {id:"shell_b_splatter",t:"Splatter Back Shell color",req:c=>c.sel.shell_b_splatter_on==="yes",show:c=>c.sel.shell_b_splatter_on==="yes",compact:true,opts:[
+   {id:"black_dot",n:"Black Splatter",p:0,img:"splatter-black.jpg"},
+   {id:"red_dot",n:"Red Splatter",p:0,img:"splatter-red.jpg"},
+   {id:"white_dot",n:"White Splatter",p:0,img:"splatter-white.jpg"},
+   {id:"gray_white_dot",n:"Light Gray White Splatter",p:0,img:"splatter-gray-white.jpg"},
+   {id:"blue_dot",n:"Blue Splatter",p:0,img:"splatter-blue.jpg"}
   ]}]},{t:"Extras",s:"USB-C port, rumble, touchpad and button switches.",g:[
   {id:"usbc",t:"USB-C port",
    show:c=>c.sel.board==="stock"&&c.sel.shell_f!=="soft",
@@ -264,13 +266,13 @@ const STEPS = [
    {id:"alps",n:"Stock ALPS Stick",p:0},
    {id:"ds13",n:"DS13MAX Stick",p:11,d:"Slightly lighter damping, about 20% below stock ALPS, with even resistance around the center."},
    {id:"js13",n:"JS13PRO+ Stick",p:11,d:"Slightly firmer damping, close to stock ALPS, with slight variation in resistance around the center."}]},
-  {id:"tension_l",t:"Left stick tension",show:c=>!!c.sel.stick_l,opts:
+  {id:"tension_l",t:"Left stick tension",show:c=>!!c.sel.stick_l,compact:true,opts:
    [{id:"d0",n:"Stock",p:0}].concat([20,30,40].map(v=>({id:"d"+v,n:"-"+v+"%",p:10})))},
   {id:"stick_r",t:"Right stick",req:true,opts:[
    {id:"alps",n:"Stock ALPS Stick",p:0},
    {id:"ds13",n:"DS13MAX Stick",p:11,d:"Slightly lighter damping, about 20% below stock ALPS, with even resistance around the center."},
    {id:"js13",n:"JS13PRO+ Stick",p:11,d:"Slightly firmer damping, close to stock ALPS, with slight variation in resistance around the center."}]},
-  {id:"tension_r",t:"Right stick tension",show:c=>!!c.sel.stick_r,opts:
+  {id:"tension_r",t:"Right stick tension",show:c=>!!c.sel.stick_r,compact:true,opts:
    [{id:"d0",n:"Stock",p:0}].concat([20,30,40].map(v=>({id:"d"+v,n:"-"+v+"%",p:10})))},
   {id:"caps",t:"Stick caps",req:true,opts:[
    {id:"stock",n:"Stock",p:0},
