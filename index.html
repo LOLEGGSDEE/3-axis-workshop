@@ -169,6 +169,7 @@ const STEPS = [
    {id:"hs1",n:"DS4 HyperStrike 1",p:171,stock:2,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a built-in USB-C port."},
    {id:"hs2",n:"DS4 HyperStrike 2",p:185,d:"8K polling rate, 16-bit sticks, 8 customizable back buttons, analog triggers, rumble and gyro. Touchpad optional. Includes a built-in USB-C port."},
    {id:"sui",n:"DS4 Sui",p:143,d:"8K polling rate, 14-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a built-in USB-C port."},
+   {id:"test01",n:"Test Item (CA$0.01)",p:0.01,d:"Single 1-cent test item for PayPal checkout testing."},
 ]}]},
  {t:"Shell",s:"Choose the front and back shell.",g:[
   {id:"shell_f",t:"Front shell",req:true,opts:[
@@ -381,7 +382,7 @@ async function mountPayPal(){
     style: { layout: "vertical", shape: "rect", label: "pay" },
     createOrder: (data, actions) => {
       const { L } = renderSummary();
-      if (!L.length || !STEPS.every((_, i) => stepDone(i))) {
+      if (!L.length || (sel.board !== "test01" && !STEPS.every((_, i) => stepDone(i)))) {
         toast("Finish all required steps first.");
         return Promise.reject(new Error("Incomplete build"));
       }
