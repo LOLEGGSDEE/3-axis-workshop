@@ -55,6 +55,7 @@ legend{font-weight:700;padding:0;margin-bottom:2px;color:var(--ink)}
 .opt .stock-status{color:#f87171}
 .opt .stock-status:not(:only-child){white-space:nowrap}
 .opt .stock-left{display:inline-block;align-self:flex-start;margin-top:6px;font-size:11px;font-weight:700;color:#fca5a5;background:rgba(239,68,68,.18);padding:1px 6px;border-radius:5px;line-height:1.4}
+.opt .stock-left.stock-pending{color:#fbbf24;background:rgba(245,158,11,.16)}
 .opt .n{display:flex;justify-content:space-between;gap:8px;font-weight:700}
 .opt .p{color:#7aa2ff;white-space:nowrap}
 .opt .d{display:block;font-size:13px;color:var(--muted);margin-top:4px}
@@ -188,11 +189,11 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
   <details><summary>Turnaround time</summary><p>Custom controllers are built in the order orders are placed. We will ship your controller within 1 week after it is finished.</p></details>
   <details><summary>Shipping</summary><p>We ship worldwide. Your payment now covers the build only. When your controller is finished and packed, we contact you to pay shipping, then ship it with tracking. International orders may be subject to local import duties and taxes. These are not included in the price and are the customer's responsibility.</p></details>
   <details><summary>Warranty</summary><p>3-month warranty on the whole controller.</p></details>
-  <details><summary>Contact Us</summary><p><a href="/cdn-cgi/l/email-protection#a695c7decfd5c5c9c8d2d4c9cacac3d4e6c1cbc7cfca88c5c9cb"><span class="__cf_email__" data-cfemail="e0d381988993838f8e94928f8c8c8592a0878d81898cce838f8d">[email&#160;protected]</span></a></p></details>
+  <details><summary>Contact Us</summary><p><a href="mailto:3axiscontroller@gmail.com">3axiscontroller@gmail.com</a></p></details>
 </section>
 <footer>Copyright &copy; 2026 3 Axis Controller. All rights reserved.</footer>
 
-<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+<script>
 const SHOP = { name:"3axiscontroller", email:"ozisanchensou@gmail.com", contact:"ozisanchensou@gmail.com" };  // CAD; shipping is billed separately after the build, not at checkout
 
 const rearQty = c => +(c.sel.pad||"n0").slice(1);
@@ -299,7 +300,7 @@ const STEPS = [
   {id:"padpos",t:"Rear Button Position",multi:true,show:c=>!!c.sel.pad&&c.sel.pad!=="n0",
    max:c=>rearQty(c)/2,
    note:c=>`Each position is a pair of buttons. Choose ${rearQty(c)/2} position${rearQty(c)/2>1?"s":""} using the numbers in the photo. You will then pick the switch and cap for each position below.`,
-   img:"./paddle_positions.jpg",
+   img:"./paddle-positions.jpg",
    opts:[{id:"p34",n:"Position (3+4)",p:0,d:"Inner pair: left inner + right inner."},
          {id:"p56",n:"Position (5+6)",p:0,d:"Outer pair: left outer + right outer."},
          {id:"p78",n:"Position (7+8)",p:0,d:"Grip pair: left grip + right grip."}]},
@@ -336,6 +337,8 @@ const STEPS = [
 const sel = {};
 let cur = 0;
 let mode = "custom";
+// HS1 remains disabled until the server returns a verified inventory count.
+let hs1InventoryState = "loading";
 let prebuildColor = "";
 let prebuildStick = "";
 let prebuildCap = "";
@@ -430,12 +433,20 @@ function renderStage(){
     h += `<div class="grid${g.compact?" row":""}">`;
     visOpts(g).forEach(o=>{
       const on = picked(g).includes(o.id);
-      const outOfStock = o.stock===0;
-      const hasStockLeft = Number.isInteger(o.stock) && o.stock>0;
-      h += `<div><button class="opt" aria-pressed="${on}" ${outOfStock?"disabled aria-disabled=\"true\"":""} data-g="${g.id}" data-o="${o.id}">
+      const isLiveHS1 = g.id === "board" && o.id === "hs1";
+      const inventoryUnverified = isLiveHS1 && hs1InventoryState !== "ready";
+      const outOfStock = o.stock === 0 && (!isLiveHS1 || hs1InventoryState === "ready");
+      const hasStockLeft = Number.isInteger(o.stock) && o.stock > 0 && (!isLiveHS1 || hs1InventoryState === "ready");
+      const disabled = outOfStock || inventoryUnverified;
+      const stockMessage = isLiveHS1 && hs1InventoryState === "loading"
+        ? "Checking stock…"
+        : isLiveHS1 && hs1InventoryState === "unavailable"
+          ? "Stock status unavailable"
+          : "";
+      h += `<div><button class="opt" aria-pressed="${on}" ${disabled?"disabled aria-disabled=\"true\"":""} data-g="${g.id}" data-o="${o.id}">
         ${o.img?`<img src="${o.img}" alt="${o.n}">`:""}<span class="n"><span>${o.n}</span>${g.id==="padpos"?"":`<span class="p ${outOfStock?"stock-status":""}">${outOfStock?"Out of stock":(o.p?"+"+fmt(o.p):"Free")}</span>`}</span>
         ${descOf(o)?`<span class="d">${descOf(o)}</span>`:""}
-        ${hasStockLeft?`<span class="stock-left">${o.stock} left</span>`:""}</button>`;
+        ${inventoryUnverified?`<span class="stock-left ${hs1InventoryState === "loading" ? "stock-pending" : ""}" role="status">${stockMessage}</span>`:hasStockLeft?`<span class="stock-left">${o.stock} left</span>`:""}</button>`;
       h += `</div>`;
     });
     h += `</div></fieldset>`;
@@ -529,18 +540,26 @@ const PAYPAL_CLIENT_ID = "BAAZ-h20VJmdKE98IkcHpQv3eo57D8-ONdmIHnjFXa-COEn5r_ZP2b
 const WORKER_URL = "https://3axispaypalcheckout.three-axis-checkout.workers.dev";
 
 async function refreshHS1Stock(){
+  const board = STEPS[0].g.find(g => g.id === "board");
+  const hs1 = board?.opts.find(o => o.id === "hs1");
+  if (!hs1) return;
+
+  hs1InventoryState = "loading";
+  render();
   try {
     const res = await fetch(`${WORKER_URL}/inventory`, { cache: "no-store" });
-    if (!res.ok) return;
+    if (!res.ok) throw new Error(`Inventory endpoint returned HTTP ${res.status}.`);
     const data = await res.json();
-    const board = STEPS[0].g.find(g => g.id === "board");
-    const hs1 = board?.opts.find(o => o.id === "hs1");
-    if (hs1 && Number.isInteger(data.hs1) && data.hs1 >= 0) {
-      hs1.stock = data.hs1;
-      render();
+    if (!Number.isInteger(data.hs1) || data.hs1 < 0) {
+      throw new Error("Inventory response did not contain a valid HS1 count.");
     }
+    hs1.stock = data.hs1;
+    hs1InventoryState = "ready";
   } catch (err) {
+    hs1InventoryState = "unavailable";
     console.warn("Could not refresh HS1 stock", err);
+  } finally {
+    render();
   }
 }
 
@@ -581,6 +600,16 @@ async function mountPayPal(){
           toast("Finish all required steps first.");
           throw new Error("Incomplete build");
         }
+        if (sel.board === "hs1") {
+          const board = STEPS[0].g.find(g => g.id === "board");
+          const hs1 = board?.opts.find(o => o.id === "hs1");
+          if (hs1InventoryState !== "ready" || !hs1 || hs1.stock < 1) {
+            toast(hs1InventoryState === "ready"
+              ? "DS4 HyperStrike 1 is out of stock."
+              : "Could not verify HS1 stock. Please refresh and try again.");
+            throw new Error("HS1 inventory unavailable");
+          }
+        }
       }
       if (WORKER_URL.includes("YOUR-WORKER")) {
         toast("Please configure WORKER_URL first.");
@@ -609,13 +638,25 @@ async function mountPayPal(){
         toast(d.error || "Payment capture failed.");
         throw new Error(d.error || "Capture failed");
       }
-      if (d.inventoryStatus === "OUT_OF_STOCK" || d.inventoryStatus === "UPDATE_FAILED") {
-        $("#toast").textContent = d.error || "Payment completed, but inventory needs attention. Please contact us.";
+      const board = STEPS[0].g.find(g => g.id === "board");
+      const hs1 = board?.opts.find(o => o.id === "hs1");
+      if (d.inventoryStatus === "OUT_OF_STOCK") {
+        if (hs1) {
+          hs1.stock = Number.isInteger(d.stockRemaining) && d.stockRemaining >= 0 ? d.stockRemaining : 0;
+        }
+        hs1InventoryState = "ready";
+        render();
+        $("#toast").textContent = d.error || "Payment was captured, but HS1 stock ran out. Please contact us about a refund.";
+      } else if (d.inventoryStatus === "UPDATE_FAILED") {
+        // The payment may have completed while the inventory write failed; do not show a stale count.
+        hs1InventoryState = "unavailable";
+        render();
+        $("#toast").textContent = d.error || "Payment was captured, but inventory needs attention. Please contact us.";
       } else if (d.status === "COMPLETED") {
-        if (d.inventoryStatus === "UPDATED" && Number.isInteger(d.stockRemaining)) {
-          const board = STEPS[0].g.find(g => g.id === "board");
-          const hs1 = board?.opts.find(o => o.id === "hs1");
+        if (["UPDATED", "ALREADY_UPDATED"].includes(d.inventoryStatus)
+            && Number.isInteger(d.stockRemaining) && d.stockRemaining >= 0) {
           if (hs1) hs1.stock = d.stockRemaining;
+          hs1InventoryState = "ready";
           render();
         }
         $("#toast").textContent = "Payment received! PayPal order number: " + d.id + ". We'll contact you when your build is ready.";
@@ -624,7 +665,8 @@ async function mountPayPal(){
       }
     },
     onError: (err) => {
-      if (String(err).includes("Incomplete build")) return;
+      const message = String(err);
+      if (message.includes("Incomplete build") || message.includes("HS1 inventory unavailable")) return;
       toast("We could not confirm the payment. Check your PayPal activity before retrying, or contact us.");
     }
   }).render("#paypal-btn");
@@ -632,5 +674,5 @@ async function mountPayPal(){
 mountPayPal();
 refreshHS1Stock();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a67a8cf369367091',t:'MTc5Njg4Nzg5Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a67a8cf369367091',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>
