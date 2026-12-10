@@ -309,7 +309,7 @@ const STEPS = [
  {t:"Rear button",s:"Choose how many rear buttons you want, their positions, switch force, and cap.",g:[
   {id:"pad",t:"Rear Button Quantity",req:true,
    note:"Choose 2, 4, or 6 rear buttons (or None).",
-   opts:[{id:"n0",n:"None",p:0},{id:"n2",n:"Two",p:20},{id:"n4",n:"Four",p:35},{id:"n6",n:"Six",p:45}]},
+   opts:[{id:"n0",n:"None",p:0},{id:"n2",n:"Two",p:30},{id:"n4",n:"Four",p:40},{id:"n6",n:"Six",p:50}]},
   {id:"padpos",t:"Rear Button Position",multi:true,show:c=>!!c.sel.pad&&c.sel.pad!=="n0",
    max:c=>rearQty(c)/2,
    note:c=>`Each position is a pair of buttons. Choose ${rearQty(c)/2} position${rearQty(c)/2>1?"s":""} using the numbers in the photo. You will then pick the switch and cap for each position below.`,
