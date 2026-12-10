@@ -1,0 +1,651 @@
+// Cloudflare Worker: 3 Axis Controller checkout API
+// Server-side prices below are aligned with the attached index-optimized-fixed.html.
+//
+// Set these secrets/variables in Cloudflare Workers > Settings > Variables and Secrets:
+//   PAYPAL_CLIENT_ID  (secret or plain variable; this is the PayPal app client ID)
+//   PAYPAL_SECRET     (secret; never expose this in the browser)
+//   PAYPAL_ENV        optional: "sandbox" for testing; defaults to "live"
+//
+// Important: the catalog's stock: 0 entries are blocked server-side. A positive
+// stock value is only informational until a Durable Object/DB inventory counter
+// is added; this stateless Worker does not reserve or decrement stock.
+
+const CURRENCY = "CAD";
+
+const CATALOG = [
+  { id: "board", t: "Board", req: true, opts: [
+    { id: "stock", n: "Stock", p: 70 },
+    { id: "fb8k", n: "DS4 Firebird A", p: 170, stock: 0 },
+    { id: "fb1k", n: "DS4 Firebird 1K", p: 150, stock: 0 },
+    { id: "hs1", n: "DS4 HyperStrike 1", p: 150, stock: 2 },
+    { id: "hs2", n: "DS4 HyperStrike 2", p: 170 },
+    { id: "sui", n: "DS4 Sui", p: 130 }
+  ]},
+  { id: "shell_f", t: "Shells", req: true, opts: [
+    { id: "std", n: "Stock", p: 0 },
+    { id: "soft", n: "Soft Touch", p: 35 }
+  ]},
+  { id: "shell_f_color", t: "Shell color", req: s => s.shell_f === "std", show: s => s.shell_f === "std", opts: [
+    { id: "red", n: "Red", p: 0 },
+    { id: "white", n: "White", p: 0 },
+    { id: "black", n: "Black", p: 0 },
+    { id: "purple", n: "Purple", p: 0 }
+  ]},
+  { id: "shell_f_color_soft", t: "Soft Touch color", req: s => s.shell_f === "soft", show: s => s.shell_f === "soft", opts: [
+    { id: "black", n: "Black", p: 0 },
+    { id: "white", n: "White", p: 0 },
+    { id: "wine", n: "Wine Red", p: 0 },
+    { id: "alpine", n: "Alpine Green", p: 0 },
+    { id: "orange", n: "Orange", p: 0 }
+  ]},
+  { id: "shell_b_splatter_on", t: "Splatter Back Shell", req: false, opts: [
+    { id: "yes", n: "Splatter Grip", p: 25 }
+  ]},
+  { id: "shell_b_splatter", t: "Splatter Back Shell color", req: s => s.shell_b_splatter_on === "yes", show: s => s.shell_b_splatter_on === "yes", opts: [
+    { id: "black_dot", n: "Black Splatter", p: 0 },
+    { id: "red_dot", n: "Red Splatter", p: 0 },
+    { id: "white_dot", n: "White Splatter", p: 0 },
+    { id: "gray_white_dot", n: "Light Gray White Splatter", p: 0 },
+    { id: "blue_dot", n: "Blue Splatter", p: 0 }
+  ]},
+  { id: "usbc", t: "USB-C port", req: false, show: s => s.board === "stock" && s.shell_f !== "soft", opts: [
+    { id: "yes", n: "USB-C port", p: 21 }
+  ]},
+  { id: "rumble", t: "Remove rumble", req: false, show: s => s.board === "stock", opts: [
+    { id: "yes", n: "Yes", p: 10 }
+  ]},
+  { id: "add_rumble", t: "Rumble", req: false, show: s => ["fb1k", "hs2"].includes(s.board), opts: [
+    { id: "yes", n: "Add rumble", p: 5 }
+  ]},
+  { id: "tpad", t: "Touchpad", req: false, show: s => ["fb8k", "hs2"].includes(s.board), opts: [
+    { id: "yes", n: "Capacitive touchpad", p: 20 }
+  ]},
+  { id: "tpsw", t: "Touchpad click switch", req: true, opts: [
+    { id: "stock", n: "Stock", p: 0 },
+    { id: "mouse", n: "Default Size Switch", p: 15 }
+  ]},
+  { id: "menusw", t: "Share&Option", req: true, opts: [
+    { id: "stock", n: "Stock", p: 0 },
+    { id: "fast", n: "Tactile Switch", p: 15 },
+    { id: "mouse", n: "Default Size Switch", p: 25 }
+  ]},
+  { id: "pssw", t: "PS Button", req: true, opts: [
+    { id: "stock", n: "Stock", p: 0 },
+    { id: "mouse", n: "Tactile Switch", p: 15 }
+  ]},
+  { id: "trg", t: "Trigger", req: true, opts: [
+    { id: "stock", n: "Stock", p: 0, show: s => s.board === "hs2" },
+    { id: "fast", n: "Default Size Switch", p: 35 },
+    { id: "full", n: "Full-Size Microswitch", p: 50 }
+  ]},
+  { id: "bmp", t: "Bumper", req: true, opts: [
+    { id: "stock", n: "Stock", p: 0 },
+    { id: "fast", n: "Default Size Switch", p: 35 },
+    { id: "full", n: "Full-Size Microswitch", p: 50 }
+  ]},
+  { id: "fbtn", t: "Face buttons", req: true, opts: [
+    { id: "stock", n: "Stock", p: 0 },
+    { id: "mouse", n: "Default Size Switch", p: 30 },
+    { id: "full", n: "Full-Size Microswitch", p: 45 }
+  ]},
+  { id: "dpbtn", t: "D-Pad", req: true, opts: [
+    { id: "stock", n: "Stock", p: 0 },
+    { id: "mouse", n: "Default Size Switch", p: 30 },
+    { id: "full", n: "Full-Size Microswitch", p: 45 }
+  ]},
+  { id: "stick_l", t: "Left stick", req: true, opts: [
+    { id: "alps", n: "Stock ALPS Stick", p: 0 },
+    { id: "ds13", n: "DS13MAX Stick", p: 10 },
+    { id: "js13", n: "JS13PRO+ Stick", p: 10 }
+  ]},
+  { id: "tension_l", t: "Left stick tension", req: false, show: s => !!s.stick_l, opts: [
+    { id: "d0", n: "Stock", p: 0 },
+    { id: "d20", n: "-20%", p: 10 },
+    { id: "d30", n: "-30%", p: 10 },
+    { id: "d40", n: "-40%", p: 10 }
+  ]},
+  { id: "stick_r", t: "Right stick", req: true, opts: [
+    { id: "alps", n: "Stock ALPS Stick", p: 0 },
+    { id: "ds13", n: "DS13MAX Stick", p: 10 },
+    { id: "js13", n: "JS13PRO+ Stick", p: 10 }
+  ]},
+  { id: "tension_r", t: "Right stick tension", req: false, show: s => !!s.stick_r, opts: [
+    { id: "d0", n: "Stock", p: 0 },
+    { id: "d20", n: "-20%", p: 10 },
+    { id: "d30", n: "-30%", p: 10 },
+    { id: "d40", n: "-40%", p: 10 }
+  ]},
+  { id: "caps", t: "Stick caps", req: true, opts: [
+    { id: "stock", n: "Stock", p: 0 },
+    { id: "lj", n: "Lead Joy Magic Cap 2.0", p: 20 },
+    { id: "zd", n: "ZD stick Cap", p: 20 }
+  ]},
+  { id: "pad", t: "Rear Button Quantity", req: true, opts: [
+    { id: "n0", n: "None", p: 0 },
+    { id: "n2", n: "Two", p: 30 },
+    { id: "n4", n: "Four", p: 40 },
+    { id: "n6", n: "Six", p: 50 }
+  ]},
+  { id: "padpos", t: "Rear Button Position", multi: true, show: s => !!s.pad && s.pad !== "n0", opts: [
+    { id: "p34", n: "Position (3+4)", p: 0 },
+    { id: "p56", n: "Position (5+6)", p: 0 },
+    { id: "p78", n: "Position (7+8)", p: 0 }
+  ]},
+  ...[["p34", "3+4"], ["p56", "5+6"], ["p78", "7+8"]].flatMap(([pid, lab]) => [
+    { id: "padsw_" + pid, t: "Rear Button Switch (Position " + lab + ")", req: s => (s.padpos || []).includes(pid), show: s => (s.padpos || []).includes(pid), opts: [
+      { id: "b3f4050", n: "Light Click Tension (1.25N)", p: 0 },
+      { id: "b3f4055", n: "Firmer Click Tension (2.55N)", p: 0 }
+    ]},
+    { id: "padcap_" + pid, t: "Rear Button Cap (Position " + lab + ")", req: s => (s.padpos || []).includes(pid), show: s => (s.padpos || []).includes(pid), opts: [
+      { id: "dotted", n: "Anti-Slip Dotted Button (8mm)", p: 0 },
+      { id: "dsepaddle", n: "DSE-Style Paddle", p: 0 },
+      { id: "extround", n: "EXT Textured Round Button", p: 0 },
+      { id: "blade", n: "Blade Paddle", p: 0 },
+      { id: "bean", n: "Anti-Slip Bean Button", p: 0 }
+    ]}
+  ])
+];
+
+const PREBUILD_PRICE = 330;
+const PREBUILD_COLORS = new Map([
+  ["black", "Black"],
+  ["white", "White"],
+  ["wine", "Wine Red"],
+  ["alpine", "Alpine Green"],
+  ["orange", "Orange"]
+]);
+const PREBUILD_STICKS = new Map([
+  ["stock", "Stock ALPS"],
+  ["js13pro", "JS13Pro+"],
+  ["ds13pro", "DS13Pro+"]
+]);
+const PREBUILD_CAPS = new Map([
+  ["stock", "PS5 Stock"],
+  ["lj", "Lead Joy Magic Cap 2.0"],
+  ["zd", "ZD Stick Cap"]
+]);
+
+const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
+
+function makePayPalItem(name, price) {
+  return {
+    name: String(name).slice(0, 127),
+    quantity: "1",
+    unit_amount: { currency_code: CURRENCY, value: Number(price).toFixed(2) }
+  };
+}
+
+function computePrebuild(body) {
+  const color = PREBUILD_COLORS.get(body?.prebuildColor);
+  const stick = PREBUILD_STICKS.get(body?.prebuildStick);
+  const cap = PREBUILD_CAPS.get(body?.prebuildCap);
+
+  if (!color) return { error: "Missing or invalid Soft Touch color." };
+  if (!stick) return { error: "Missing or invalid Joystick module." };
+  if (!cap) return { error: "Missing or invalid Stick caps." };
+
+  const total = PREBUILD_PRICE.toFixed(2);
+  const items = [
+    makePayPalItem("Hyper Strike 2 (HS2) Pre-built (Soft Touch, Smart Switch, 2 Rear)", PREBUILD_PRICE),
+    makePayPalItem(`Soft Touch color: ${color}`, 0),
+    makePayPalItem(`Joystick module: ${stick}`, 0),
+    makePayPalItem(`Stick caps: ${cap}`, 0)
+  ];
+
+  return { items, total };
+}
+
+function computeBuild(rawSel) {
+  if (!isRecord(rawSel)) return { error: "Invalid build selections." };
+  const sel = rawSel;
+  const items = [];
+
+  const padGroup = CATALOG.find(group => group.id === "pad");
+  const selectedPad = padGroup.opts.find(option => option.id === sel.pad);
+  const rearQty = selectedPad ? (Number(selectedPad.id.slice(1)) || 0) : 0;
+
+  for (const group of CATALOG) {
+    if (group.show && !group.show(sel)) continue;
+
+    const visibleOptions = group.opts.filter(option => !option.show || option.show(sel));
+    const isRequired = typeof group.req === "function" ? !!group.req(sel) : !!group.req;
+
+    if (group.multi) {
+      const rawChosen = sel[group.id];
+      if (rawChosen !== undefined && !Array.isArray(rawChosen)) {
+        return { error: `Invalid selection for ${group.t}.` };
+      }
+      const chosen = Array.isArray(rawChosen) ? rawChosen : [];
+      const validIds = new Set(visibleOptions.map(option => option.id));
+      if (chosen.some(id => typeof id !== "string" || !validIds.has(id))) {
+        return { error: `Invalid selection for ${group.t}.` };
+      }
+      const unique = new Set(chosen);
+      if (unique.size !== chosen.length) {
+        return { error: `Duplicate selection for ${group.t}.` };
+      }
+      if (group.id === "padpos" && chosen.length !== rearQty / 2) {
+        return { error: "Invalid rear button positions selected." };
+      }
+      for (const id of chosen) {
+        const option = visibleOptions.find(item => item.id === id);
+        items.push(makePayPalItem(`${group.t}: ${option.n}`, option.p));
+      }
+      continue;
+    }
+
+    const value = sel[group.id];
+    const option = visibleOptions.find(item => item.id === value);
+    if (!option) {
+      if (value !== undefined && value !== null && value !== "") {
+        return { error: `Invalid selection for ${group.t}.` };
+      }
+      if (isRequired) return { error: `Missing required selection: ${group.t}` };
+      continue;
+    }
+    if (option.stock === 0) return { error: `Out of stock: ${option.n}` };
+    items.push(makePayPalItem(`${group.t}: ${option.n}`, option.p));
+  }
+
+  const totalCents = items.reduce((sum, item) => {
+    return sum + Math.round(Number(item.unit_amount.value) * 100);
+  }, 0);
+
+  return { items, total: (totalCents / 100).toFixed(2) };
+}
+
+function corsHeaders() {
+  return {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Max-Age": "86400"
+  };
+}
+
+function jsonResponse(obj, status = 200) {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      ...corsHeaders()
+    }
+  });
+}
+
+async function parseJsonResponse(response) {
+  try {
+    return await response.json();
+  } catch {
+    return {};
+  }
+}
+
+async function getPayPalAccessToken(env) {
+  if (!env.PAYPAL_CLIENT_ID || !env.PAYPAL_SECRET) {
+    throw new Error("PayPal credentials are not configured on the Worker.");
+  }
+
+  const paypalEnv = String(env.PAYPAL_ENV || "live").trim().toLowerCase();
+  if (paypalEnv !== "sandbox" && paypalEnv !== "live") {
+    throw new Error('PAYPAL_ENV must be either "sandbox" or "live".');
+  }
+
+  const base = paypalEnv === "sandbox"
+    ? "https://api-m.sandbox.paypal.com"
+    : "https://api-m.paypal.com";
+  const auth = btoa(`${env.PAYPAL_CLIENT_ID}:${env.PAYPAL_SECRET}`);
+  const response = await fetch(`${base}/v1/oauth2/token`, {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${auth}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+      Accept: "application/json"
+    },
+    body: "grant_type=client_credentials"
+  });
+  const data = await parseJsonResponse(response);
+
+  if (!response.ok || typeof data.access_token !== "string") {
+    throw new Error(data.error_description || data.message || "PayPal authentication failed.");
+  }
+  return { base, token: data.access_token };
+}
+
+function paypalError(data, fallback) {
+  const detail = Array.isArray(data?.details)
+    ? data.details.find(item => typeof item?.description === "string")?.description
+    : undefined;
+  if (typeof data?.message === "string" && data.message) return data.message;
+  return detail || fallback;
+}
+
+// Durable Objects persist inventory between Worker requests and serialize updates.
+// Set this to the real remaining HS1 quantity before the DO is first used.
+const HS1_INITIAL_STOCK = 2;
+const INVENTORY_OBJECT_NAME = "3axiscontroller-inventory";
+
+async function inventoryRequest(env, path, payload = {}) {
+  if (!env.INVENTORY) {
+    throw new Error("The INVENTORY Durable Object binding is not configured.");
+  }
+  const id = env.INVENTORY.idFromName(INVENTORY_OBJECT_NAME);
+  const stub = env.INVENTORY.get(id);
+  const response = await stub.fetch(`https://inventory.internal${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  return { response, data: await parseJsonResponse(response) };
+}
+
+export class InventoryDO {
+  constructor(ctx, env) {
+    this.ctx = ctx;
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (request.method !== "POST") {
+      return jsonResponse({ error: "Method not allowed" }, 405);
+    }
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return jsonResponse({ error: "Request body must be valid JSON." }, 400);
+    }
+    if (!isRecord(body)) {
+      return jsonResponse({ error: "Request body must be a JSON object." }, 400);
+    }
+
+    if (url.pathname === "/check-stock") {
+      const available = await this.ctx.storage.transaction(async tx => {
+        let stock = await tx.get("stock:hs1");
+        if (stock === undefined) {
+          stock = HS1_INITIAL_STOCK;
+          await tx.put("stock:hs1", stock);
+        }
+        return stock;
+      });
+      return jsonResponse({ sku: "hs1", available }, available > 0 ? 200 : 409);
+    }
+
+    if (url.pathname === "/record-order") {
+      const orderID = typeof body.orderID === "string" ? body.orderID.trim() : "";
+      const sku = body.sku === "hs1" ? "hs1" : body.sku === null ? null : undefined;
+      if (!orderID || orderID.length > 128 || sku === undefined) {
+        return jsonResponse({ error: "Invalid inventory order record." }, 400);
+      }
+      const result = await this.ctx.storage.transaction(async tx => {
+        const key = `order:${orderID}`;
+        const existing = await tx.get(key);
+        if (existing) {
+          return existing.sku === sku
+            ? { ok: true, duplicate: true }
+            : { ok: false, error: "Order inventory record already exists with different data." };
+        }
+        await tx.put(key, { sku, state: "created", createdAt: Date.now() });
+        return { ok: true };
+      });
+      return jsonResponse(result, result.ok ? 200 : 409);
+    }
+
+    if (url.pathname === "/get-order") {
+      const orderID = typeof body.orderID === "string" ? body.orderID.trim() : "";
+      if (!orderID || orderID.length > 128) {
+        return jsonResponse({ error: "Invalid orderID." }, 400);
+      }
+      const record = await this.ctx.storage.get(`order:${orderID}`);
+      return jsonResponse(record ? { found: true, ...record } : { found: false });
+    }
+
+    if (url.pathname === "/commit-capture") {
+      const orderID = typeof body.orderID === "string" ? body.orderID.trim() : "";
+      if (!orderID || orderID.length > 128) {
+        return jsonResponse({ error: "Invalid orderID." }, 400);
+      }
+      const result = await this.ctx.storage.transaction(async tx => {
+        const key = `order:${orderID}`;
+        const record = await tx.get(key);
+        if (!record) return { state: "not_tracked" };
+        if (record.state === "captured") {
+          return { state: "already_captured", stockRemaining: record.stockRemaining };
+        }
+        if (record.state === "out_of_stock_after_capture") {
+          return { state: "out_of_stock", stockRemaining: 0 };
+        }
+        if (record.sku !== "hs1") {
+          await tx.put(key, { ...record, state: "captured", capturedAt: Date.now() });
+          return { state: "no_stock_item" };
+        }
+
+        let stock = await tx.get("stock:hs1");
+        if (stock === undefined) {
+          stock = HS1_INITIAL_STOCK;
+          await tx.put("stock:hs1", stock);
+        }
+        if (!Number.isInteger(stock) || stock < 0) {
+          throw new Error("Stored HS1 inventory value is invalid.");
+        }
+        if (stock === 0) {
+          await tx.put(key, { ...record, state: "out_of_stock_after_capture", capturedAt: Date.now() });
+          return { state: "out_of_stock", stockRemaining: 0 };
+        }
+
+        const remaining = stock - 1;
+        await tx.put("stock:hs1", remaining);
+        await tx.put(key, {
+          ...record,
+          state: "captured",
+          stockRemaining: remaining,
+          capturedAt: Date.now()
+        });
+        return { state: "decremented", stockRemaining: remaining };
+      });
+      return jsonResponse(result);
+    }
+
+    return jsonResponse({ error: "Not found" }, 404);
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: corsHeaders() });
+    }
+    if (request.method === "GET" && url.pathname === "/inventory") {
+      try {
+        const result = await inventoryRequest(env, "/check-stock");
+        if (!Number.isInteger(result.data.available) || result.data.available < 0) {
+          return jsonResponse({ error: result.data.error || "Inventory lookup failed." }, 500);
+        }
+        return jsonResponse({ hs1: result.data.available });
+      } catch (error) {
+        return jsonResponse({ error: error?.message || "Inventory lookup failed." }, 500);
+      }
+    }
+    if (request.method !== "POST") {
+      return jsonResponse({ error: "Method not allowed" }, 405);
+    }
+
+    if (url.pathname !== "/create-order" && url.pathname !== "/capture-order") {
+      return jsonResponse({ error: "Not found" }, 404);
+    }
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return jsonResponse({ error: "Request body must be valid JSON." }, 400);
+    }
+    if (!isRecord(body)) {
+      return jsonResponse({ error: "Request body must be a JSON object." }, 400);
+    }
+
+    try {
+      if (url.pathname === "/create-order") {
+        if (body.mode !== undefined && body.mode !== "custom" && body.mode !== "prebuild") {
+          return jsonResponse({ error: "Invalid order mode." }, 400);
+        }
+        const isPrebuild = body.mode === "prebuild";
+        const build = isPrebuild ? computePrebuild(body) : computeBuild(body.sel);
+        if (build.error) return jsonResponse({ error: build.error }, 400);
+        if (!env.INVENTORY) {
+          return jsonResponse({ error: "The INVENTORY Durable Object binding is not configured." }, 503);
+        }
+
+        const sku = !isPrebuild && body.sel?.board === "hs1" ? "hs1" : null;
+        if (sku === "hs1") {
+          const inventory = await inventoryRequest(env, "/check-stock");
+          if (!Number.isInteger(inventory.data.available) || inventory.data.available < 0) {
+            return jsonResponse({ error: "Could not verify HS1 inventory. Please try again." }, 503);
+          }
+          if (inventory.data.available < 1) {
+            return jsonResponse({ error: "Out of stock: DS4 HyperStrike 1." }, 409);
+          }
+        }
+
+        const { base, token } = await getPayPalAccessToken(env);
+        const description = isPrebuild
+          ? "3axiscontroller HS2 Pre-built"
+          : "3axiscontroller DS4 custom build";
+        const response = await fetch(`${base}/v2/checkout/orders`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+            Accept: "application/json"
+          },
+          body: JSON.stringify({
+            intent: "CAPTURE",
+            purchase_units: [{
+              description: description.slice(0, 127),
+              amount: {
+                currency_code: CURRENCY,
+                value: build.total,
+                breakdown: {
+                  item_total: { currency_code: CURRENCY, value: build.total }
+                }
+              },
+              items: build.items
+            }]
+          })
+        });
+        const order = await parseJsonResponse(response);
+        if (!response.ok || typeof order.id !== "string") {
+          const status = response.status >= 400 ? response.status : 502;
+          return jsonResponse({
+            error: paypalError(order, "PayPal could not create the order.")
+          }, status);
+        }
+
+        const tracked = await inventoryRequest(env, "/record-order", { orderID: order.id, sku });
+        if (!tracked.response.ok) {
+          return jsonResponse({
+            error: "The PayPal order was created but could not be registered for inventory tracking. Please restart checkout."
+          }, 503);
+        }
+        return jsonResponse({ id: order.id });
+      }
+
+      if (url.pathname === "/capture-order") {
+        const orderID = typeof body.orderID === "string" ? body.orderID.trim() : "";
+        if (!orderID || orderID.length > 128) {
+          return jsonResponse({ error: "Missing or invalid orderID." }, 400);
+        }
+        if (!env.INVENTORY) {
+          return jsonResponse({ error: "The INVENTORY Durable Object binding is not configured." }, 503);
+        }
+
+        const tracked = await inventoryRequest(env, "/get-order", { orderID });
+        if (!tracked.response.ok || !tracked.data.found) {
+          return jsonResponse({ error: "Order tracking record not found. Please restart checkout." }, 409);
+        }
+        if (tracked.data.state === "captured") {
+          return jsonResponse({
+            id: orderID,
+            status: "COMPLETED",
+            inventoryStatus: tracked.data.sku === "hs1" ? "ALREADY_UPDATED" : "NOT_APPLICABLE",
+            stockRemaining: tracked.data.stockRemaining
+          });
+        }
+        if (tracked.data.state === "out_of_stock_after_capture") {
+          return jsonResponse({
+            id: orderID,
+            status: "COMPLETED",
+            inventoryStatus: "OUT_OF_STOCK",
+            stockRemaining: 0,
+            error: "Payment was captured, but HS1 inventory ran out during checkout. A refund is required."
+          });
+        }
+
+        const { base, token } = await getPayPalAccessToken(env);
+        const response = await fetch(
+          `${base}/v2/checkout/orders/${encodeURIComponent(orderID)}/capture`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+              Accept: "application/json"
+            }
+          }
+        );
+        const capture = await parseJsonResponse(response);
+        if (!response.ok || typeof capture.id !== "string") {
+          const status = response.status >= 400 ? response.status : 502;
+          return jsonResponse({
+            error: paypalError(capture, "PayPal could not capture the order.")
+          }, status);
+        }
+
+        const status = capture.status || "UNKNOWN";
+        if (status !== "COMPLETED") {
+          return jsonResponse({ id: capture.id, status, inventoryStatus: "NOT_UPDATED" });
+        }
+
+        const inventory = await inventoryRequest(env, "/commit-capture", { orderID });
+        if (!inventory.response.ok) {
+          return jsonResponse({
+            id: capture.id,
+            status,
+            inventoryStatus: "UPDATE_FAILED",
+            error: "Payment was captured, but the inventory counter could not be updated. Please contact support."
+          });
+        }
+        if (inventory.data.state === "out_of_stock") {
+          return jsonResponse({
+            id: capture.id,
+            status,
+            inventoryStatus: "OUT_OF_STOCK",
+            stockRemaining: 0,
+            error: "Payment was captured, but HS1 inventory ran out during checkout. A refund is required."
+          });
+        }
+        if (inventory.data.state === "not_tracked") {
+          return jsonResponse({
+            id: capture.id,
+            status,
+            inventoryStatus: "UPDATE_FAILED",
+            error: "Payment was captured, but no inventory order record was found. Please contact support."
+          });
+        }
+        return jsonResponse({
+          id: capture.id,
+          status,
+          inventoryStatus: inventory.data.state === "decremented" ? "UPDATED" : "NOT_APPLICABLE",
+          stockRemaining: inventory.data.stockRemaining
+        });
+      }
+
+      return jsonResponse({ error: "Not found" }, 404);
+    } catch (error) {
+      return jsonResponse({ error: error?.message || "Server error" }, 500);
+    }
+  }
+};
