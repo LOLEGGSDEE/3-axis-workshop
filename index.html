@@ -256,7 +256,7 @@ const STEPS = [
    {id:"mouse",n:"Default Size Switch",p:25,img:"./default_size_switch.jpg"}]},
   {id:"pssw",t:"PS Button",req:true,compact:true,opts:[
    {id:"stock",n:"Stock",p:0},
-   {id:"mouse",n:"Tactile Switch",p:15,img:"./ps-4pin-tact-switch.jpg"}]}]},
+   {id:"mouse",n:"Tactile Switch",p:15,img:"./ps_4pin_tact_switch.jpg"}]}]},
  {t:"Trigger & bumper",s:"Choose the trigger and bumper setup.",g:[
   {id:"trg",t:"Trigger",req:true,compact:true,opts:[
    {id:"stock",n:"Stock",p:0,show:c=>c.sel.board==="hs2"},
@@ -291,8 +291,8 @@ const STEPS = [
    [{id:"d0",n:"Stock",p:0}].concat([20,30,40].map(v=>({id:"d"+v,n:"-"+v+"%",p:10})))},
   {id:"caps",t:"Stick caps",req:true,opts:[
    {id:"stock",n:"Stock",p:0},
-   {id:"lj",n:"Lead Joy Magic Cap 2.0",p:20,img:"leadjoy-magic-cap-2.jpg"},
-   {id:"zd",n:"ZD stick Cap",p:20,img:"zd-stick-cap.jpg"}]}]},
+   {id:"lj",n:"Lead Joy Magic Cap 2.0",p:20,img:"leadjoy_magic_cap.jpg"},
+   {id:"zd",n:"ZD stick Cap",p:20,img:"zd_stick_cap.jpg"}]}]},
  {t:"Rear button",s:"Choose how many rear buttons you want, their positions, switch force, and cap.",g:[
   {id:"pad",t:"Rear Button Quantity",req:true,
    note:"Choose 2, 4, or 6 rear buttons (or None).",
@@ -300,14 +300,14 @@ const STEPS = [
   {id:"padpos",t:"Rear Button Position",multi:true,show:c=>!!c.sel.pad&&c.sel.pad!=="n0",
    max:c=>rearQty(c)/2,
    note:c=>`Each position is a pair of buttons. Choose ${rearQty(c)/2} position${rearQty(c)/2>1?"s":""} using the numbers in the photo. You will then pick the switch and cap for each position below.`,
-   img:"./paddle-positions.jpg",
+   img:"./paddle_positions.jpg",
    opts:[{id:"p34",n:"Position (3+4)",p:0,d:"Inner pair: left inner + right inner."},
          {id:"p56",n:"Position (5+6)",p:0,d:"Outer pair: left outer + right outer."},
          {id:"p78",n:"Position (7+8)",p:0,d:"Grip pair: left grip + right grip."}]},
   {id:"padsw",t:"Rear Button Switch",req:c=>!!c.sel.pad&&c.sel.pad!=="n0",show:c=>!!c.sel.pad&&c.sel.pad!=="n0",
    opts:[
-    {id:"b3f4050",n:"Light Click Tension (1.25N)",p:0,img:"./B3F-4050_web(640x640).jpg",d:"Lighter, faster click."},
-    {id:"b3f4055",n:"Firmer Click Tension (2.55N)",p:0,img:"./B3F-4055_web(640x640).jpg",d:"Firmer, more deliberate click."}
+    {id:"b3f4050",n:"Light Click Tension (1.25N)",p:0,img:"./B3F_4050_web(640x640).jpg",d:"Lighter, faster click."},
+    {id:"b3f4055",n:"Firmer Click Tension (2.55N)",p:0,img:"./B3F_4055_web(640x640).jpg",d:"Firmer, more deliberate click."}
    ]},
   {id:"padcap",t:"Rear Button Cap",req:c=>!!c.sel.pad&&c.sel.pad!=="n0",show:c=>!!c.sel.pad&&c.sel.pad!=="n0",default:"dotted",
    opts:[
