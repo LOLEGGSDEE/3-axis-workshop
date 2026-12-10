@@ -20,7 +20,7 @@ header p{margin:0;color:#b9c3d8;max-width:60ch;font-size:15px}
 .hero-mark{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#d7e2ff;font-size:12px;font-weight:700;letter-spacing:.04em;backdrop-filter:blur(6px)}
 .hero-mark svg{width:22px;height:22px;color:#7aa2ff;flex-shrink:0}
 .layout{max-width:1200px;margin:0 auto;padding:16px 20px 24px;display:grid;grid-template-columns:1fr 340px;gap:22px;align-items:start}
-.mode-switch{display:inline-flex;gap:8px;padding:5px;background:#131823;border:1px solid var(--line);border-radius:14px;margin-bottom:14px}
+.mode-switch{display:inline-flex;flex-wrap:wrap;gap:8px;padding:5px;background:#131823;border:1px solid var(--line);border-radius:14px;margin-bottom:14px}
 .mode-btn{border:0;border-radius:10px;padding:9px 16px;font-weight:700;font-size:14px;background:transparent;color:var(--muted);transition:background .15s ease,color .15s ease,transform .12s ease}
 .mode-btn:hover{color:var(--ink)}
 .mode-btn.active{background:linear-gradient(135deg,#4c74ff,#2f5bff);color:#fff;box-shadow:0 6px 14px rgba(47,91,255,.32)}
@@ -165,6 +165,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
     <div class="mode-switch" role="tablist" aria-label="Build mode">
       <button class="mode-btn active" id="mode-custom" data-mode="custom" role="tab" aria-selected="true">7-Step Custom Build</button>
       <button class="mode-btn" id="mode-prebuild" data-mode="prebuild" role="tab" aria-selected="false">Pre-built (HS2)</button>
+      <button class="mode-btn" id="mode-prebuild-hs1" data-mode="prebuild_hs1" role="tab" aria-selected="false">Pre-built (HS1)</button>
     </div>
     <div class="tabs" id="tabs" role="tablist" aria-label="Steps"></div>
     <div class="card" id="stage"></div>
@@ -211,7 +212,6 @@ const STEPS = [
    {id:"stock",n:"Stock",p:70,d:"Keep the original DS4 mainboard."},
    {id:"fb8k",n:"DS4 Firebird A",p:170,stock:0,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons, analog triggers and capacitive touch sensing (no rumble). Includes a built-in USB-C port."},
    {id:"fb1k",n:"DS4 Firebird 1K",p:150,stock:0,d:"1K polling rate, 12-bit sticks, 8 customizable back buttons, analog triggers (no capacitive touch sensing; rumble optional). Includes a built-in USB-C port."},
-   {id:"hs1",n:"DS4 HyperStrike 1",p:150,stock:2,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a built-in USB-C port."},
    {id:"hs2",n:"DS4 HyperStrike 2",p:170,d:"8K polling rate, 16-bit sticks, 8 customizable back buttons, analog triggers and gyro. Touchpad and rumble optional. Includes a built-in USB-C port."},
    {id:"sui",n:"DS4 Sui",p:130,d:"8K polling rate, 14-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a built-in USB-C port."},
 ]}]},
@@ -343,12 +343,14 @@ const STEPS = [
 const sel = {};
 let cur = 0;
 let mode = "custom";
-// HS1 remains disabled until the server returns a verified inventory count.
+// HS1 Pre-build remains unavailable until the server returns a verified inventory count.
 let hs1InventoryState = "loading";
+let hs1Stock = null;
 let prebuildColor = "";
 let prebuildStick = "";
 let prebuildCap = "";
 const PREBUILD_PRICE = 330;
+const PREBUILD_HS1_PRICE = 290;
 const PREBUILD_CAPS = [
  {id:"stock",n:"PS5 Stock"},
  {id:"lj",n:"Lead Joy Magic Cap 2.0"},
@@ -372,6 +374,10 @@ const PREBUILD_SPECS = [
  ["Face buttons & D-Pad", "Smart Switch"],
  ["Bumpers and triggers", "Smart Switch"],
 ];
+const isPrebuildMode = () => mode === "prebuild" || mode === "prebuild_hs1";
+const isHS1Prebuild = () => mode === "prebuild_hs1";
+const prebuildModelName = () => isHS1Prebuild() ? "Hyper Strike 1 (HS1)" : "Hyper Strike 2 (HS2)";
+const currentPrebuildPrice = () => isHS1Prebuild() ? PREBUILD_HS1_PRICE : PREBUILD_PRICE;
 const $ = s => document.querySelector(s);
 const EXCHANGE_RATES = {USD:1,CAD:1}; // prices are already in CAD
 const CURRENCY_SYMBOLS = {USD:"$",CAD:"CA$"};
@@ -401,6 +407,8 @@ const descOf = o => typeof o.d==="function" ? o.d(ctx()) : o.d;
 function stepDone(i){ return STEPS[i].g.filter(visible).every(g=>(!isReq(g)||sel[g.id])&&(g.id!=="padpos"||picked(g).length===rearQty(ctx())/2)); }
 
 function renderPrebuild(){
+  const modelName = prebuildModelName();
+  const price = currentPrebuildPrice();
   const colorBtns = PREBUILD_COLORS.map(c=>{
     const on = prebuildColor===c.id;
     return `<div><button class="opt" aria-pressed="${on}" data-pb-color="${c.id}"><span class="n"><span>${c.n}</span><span class="p">Free</span></span></button></div>`;
@@ -414,20 +422,26 @@ function renderPrebuild(){
     return `<div><button class="opt" aria-pressed="${on}" data-pb-cap="${c.id}"><span class="n"><span>${c.n}</span><span class="p">Free</span></span></button></div>`;
   }).join("");
   const specRows = PREBUILD_SPECS.map(([k,v])=>{
-    const val = (k==="Shell" && prebuildColor) ? `${v} (${PREBUILD_COLORS.find(x=>x.id===prebuildColor).n})` : v;
+    const baseValue = k==="Board" ? modelName : v;
+    const val = (k==="Shell" && prebuildColor) ? `${baseValue} (${PREBUILD_COLORS.find(x=>x.id===prebuildColor).n})` : baseValue;
     return `<div class="inc-row"><span>${k}</span><span>${val}</span></div>`;
   }).join("");
+  const hs1StockText = hs1InventoryState==="loading" ? "Checking HS1 stock…"
+    : hs1InventoryState==="ready" ? (Number.isInteger(hs1Stock) && hs1Stock>0 ? `${hs1Stock} in stock` : "Out of stock")
+    : "Stock unavailable; checkout is disabled.";
+  const stockStatus = isHS1Prebuild() ? `<p class="note" role="status">${hs1StockText}</p>` : "";
   $("#tabs").style.display = "none";
-  $("#stage").innerHTML = `<h2>Hyper Strike 2 (HS2) Pre-built</h2>
-    <p class="sub">Ready-to-build Hyper Strike 2 (HS2) with Soft Touch shell (${fmt(PREBUILD_PRICE)}). Choose your shell color, joystick module, and stick caps below.</p>
+  $("#stage").innerHTML = `<h2>${modelName} Pre-built</h2>
+    <p class="sub">Ready-to-build ${modelName} with Soft Touch shell (${fmt(price)}). Choose your shell color, joystick module, and stick caps below.</p>
+    ${stockStatus}
     <fieldset><legend>Soft Touch color<span class="tag">Required</span></legend><div class="grid row">${colorBtns}</div></fieldset>
     <fieldset><legend>Joystick module<span class="tag">Required</span></legend><div class="grid row">${stickBtns}</div></fieldset>
     <fieldset><legend>Stick caps<span class="tag">Required</span></legend><div class="grid row">${capBtns}</div></fieldset>
-    <div class="inc-card"><h3>Included in every build</h3>${specRows}</div>`;
+    <div class="inc-card"><h3>Included in this pre-built</h3>${specRows}</div>`;
 }
 
 function renderStage(){
-  if(mode==="prebuild"){ renderPrebuild(); return; }
+  if(isPrebuildMode()){ renderPrebuild(); return; }
   $("#tabs").style.display = "";
   const s = STEPS[cur];
   let h = `<h2>Step ${cur+1} of ${STEPS.length}: ${s.t}</h2><p class="sub">${s.s}</p>`;
@@ -439,20 +453,13 @@ function renderStage(){
     h += `<div class="grid${g.compact?" row":""}${g.id.startsWith("padcap_")?" cap-grid":""}">`;
     visOpts(g).forEach(o=>{
       const on = picked(g).includes(o.id);
-      const isLiveHS1 = g.id === "board" && o.id === "hs1";
-      const inventoryUnverified = isLiveHS1 && hs1InventoryState !== "ready";
-      const outOfStock = o.stock === 0 && (!isLiveHS1 || hs1InventoryState === "ready");
-      const hasStockLeft = Number.isInteger(o.stock) && o.stock > 0 && (!isLiveHS1 || hs1InventoryState === "ready");
-      const disabled = outOfStock || inventoryUnverified;
-      const stockMessage = isLiveHS1 && hs1InventoryState === "loading"
-        ? "Checking stock…"
-        : isLiveHS1 && hs1InventoryState === "unavailable"
-          ? "Stock status unavailable"
-          : "";
+      const outOfStock = o.stock === 0;
+      const hasStockLeft = Number.isInteger(o.stock) && o.stock > 0;
+      const disabled = outOfStock;
       h += `<div><button class="opt" aria-pressed="${on}" ${disabled?"disabled aria-disabled=\"true\"":""} data-g="${g.id}" data-o="${o.id}">
         ${o.img?`<img src="${o.img}" alt="${o.n}">`:""}<span class="n"><span>${o.n}</span>${g.id==="padpos"?"":`<span class="p ${outOfStock?"stock-status":""}">${outOfStock?"Out of stock":(o.p?"+"+fmt(o.p):"Free")}</span>`}</span>
         ${descOf(o)?`<span class="d">${descOf(o)}</span>`:""}
-        ${inventoryUnverified?`<span class="stock-left ${hs1InventoryState === "loading" ? "stock-pending" : ""}" role="status">${stockMessage}</span>`:hasStockLeft?`<span class="stock-left">${o.stock} left</span>`:""}</button>`;
+        ${hasStockLeft?`<span class="stock-left">${o.stock} left</span>`:""}</button>`;
       h += `</div>`;
     });
     h += `</div></fieldset>`;
@@ -477,12 +484,14 @@ function lines(){
 }
 
 function renderSummary(){
-  if(mode==="prebuild"){
+  if(isPrebuildMode()){
+    const modelName = prebuildModelName();
+    const price = currentPrebuildPrice();
     const colorObj = PREBUILD_COLORS.find(x=>x.id===prebuildColor);
     const stickObj = PREBUILD_STICKS.find(x=>x.id===prebuildStick);
     const capObj = PREBUILD_CAPS.find(x=>x.id===prebuildCap);
     const items = [
-      `<li><span>Board: Hyper Strike 2 (HS2)</span><span>Included</span></li>`,
+      `<li><span>Board: ${modelName}</span><span>Included</span></li>`,
       `<li><span>Shell: Soft Touch</span><span>Included</span></li>`,
       colorObj ? `<li><span>Soft Touch color: ${colorObj.n}</span><span>Free</span></li>` : `<li class="empty">Select a Soft Touch color.</li>`,
       stickObj ? `<li><span>Joystick module: ${stickObj.n}</span><span>Free</span></li>` : `<li class="empty">Select a Joystick module.</li>`,
@@ -493,8 +502,8 @@ function renderSummary(){
     ];
     $("#count").textContent = "(Pre-built)";
     $("#list").innerHTML = items.join("");
-    $("#total").textContent = fmt(PREBUILD_PRICE);
-    return {L:[{g:"prebuild",o:prebuildColor||"none",label:"Hyper Strike 2 (HS2) Pre-built",p:PREBUILD_PRICE}],total:PREBUILD_PRICE};
+    $("#total").textContent = fmt(price);
+    return {L:[{g:mode,o:prebuildColor||"none",label:`${modelName} Pre-built`,p:price}],total:price};
   }
   const L = lines(), total = L.reduce((a,b)=>a+b.p,0);
   $("#count").textContent = L.length ? `(${L.length} items)` : "";
@@ -510,10 +519,11 @@ document.addEventListener("click",e=>{
   const d = t.dataset;
   if(d.mode){
     mode = d.mode;
-    $("#mode-custom").classList.toggle("active", mode==="custom");
-    $("#mode-prebuild").classList.toggle("active", mode==="prebuild");
-    $("#mode-custom").setAttribute("aria-selected", String(mode==="custom"));
-    $("#mode-prebuild").setAttribute("aria-selected", String(mode==="prebuild"));
+    [["#mode-custom","custom"],["#mode-prebuild","prebuild"],["#mode-prebuild-hs1","prebuild_hs1"]].forEach(([selector,value])=>{
+      const button = $(selector);
+      button.classList.toggle("active", mode===value);
+      button.setAttribute("aria-selected", String(mode===value));
+    });
     render(); return;
   }
   if(d.pbColor){ prebuildColor = d.pbColor; render(); return; }
@@ -546,11 +556,8 @@ const PAYPAL_CLIENT_ID = "BAAZ-h20VJmdKE98IkcHpQv3eo57D8-ONdmIHnjFXa-COEn5r_ZP2b
 const WORKER_URL = "https://3axispaypalcheckout.three-axis-checkout.workers.dev";
 
 async function refreshHS1Stock(){
-  const board = STEPS[0].g.find(g => g.id === "board");
-  const hs1 = board?.opts.find(o => o.id === "hs1");
-  if (!hs1) return;
-
   hs1InventoryState = "loading";
+  hs1Stock = null;
   render();
   try {
     const res = await fetch(`${WORKER_URL}/inventory`, { cache: "no-store" });
@@ -559,9 +566,10 @@ async function refreshHS1Stock(){
     if (!Number.isInteger(data.hs1) || data.hs1 < 0) {
       throw new Error("Inventory response did not contain a valid HS1 count.");
     }
-    hs1.stock = data.hs1;
+    hs1Stock = data.hs1;
     hs1InventoryState = "ready";
   } catch (err) {
+    hs1Stock = null;
     hs1InventoryState = "unavailable";
     console.warn("Could not refresh HS1 stock", err);
   } finally {
@@ -595,7 +603,7 @@ async function mountPayPal(){
   pp.Buttons({
     style: { layout: "vertical", shape: "rect", label: "pay" },
     createOrder: async () => {
-      if (mode === "prebuild") {
+      if (isPrebuildMode()) {
         if (!prebuildColor || !prebuildStick || !prebuildCap) {
           toast("Select a Soft Touch color, Joystick module, and Stick caps first.");
           throw new Error("Incomplete build");
@@ -606,15 +614,13 @@ async function mountPayPal(){
           toast("Finish all required steps first.");
           throw new Error("Incomplete build");
         }
-        if (sel.board === "hs1") {
-          const board = STEPS[0].g.find(g => g.id === "board");
-          const hs1 = board?.opts.find(o => o.id === "hs1");
-          if (hs1InventoryState !== "ready" || !hs1 || hs1.stock < 1) {
-            toast(hs1InventoryState === "ready"
-              ? "DS4 HyperStrike 1 is out of stock."
-              : "Could not verify HS1 stock. Please refresh and try again.");
-            throw new Error("HS1 inventory unavailable");
-          }
+      }
+      if (isHS1Prebuild()) {
+        if (hs1InventoryState !== "ready" || !Number.isInteger(hs1Stock) || hs1Stock < 1) {
+          toast(hs1InventoryState === "ready"
+            ? "DS4 HyperStrike 1 is out of stock."
+            : "Could not verify HS1 stock. Please refresh and try again.");
+          throw new Error("HS1 inventory unavailable");
         }
       }
       if (WORKER_URL.includes("YOUR-WORKER")) {
@@ -624,7 +630,7 @@ async function mountPayPal(){
       const res = await fetch(`${WORKER_URL}/create-order`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(mode === "prebuild" ? { mode: "prebuild", prebuildColor, prebuildStick, prebuildCap, total: PREBUILD_PRICE } : { sel })
+        body: JSON.stringify(isPrebuildMode() ? { mode, prebuildColor, prebuildStick, prebuildCap, total: currentPrebuildPrice() } : { sel })
       });
       const data = await res.json();
       if (!res.ok || !data.id) {
@@ -644,24 +650,21 @@ async function mountPayPal(){
         toast(d.error || "Payment capture failed.");
         throw new Error(d.error || "Capture failed");
       }
-      const board = STEPS[0].g.find(g => g.id === "board");
-      const hs1 = board?.opts.find(o => o.id === "hs1");
       if (d.inventoryStatus === "OUT_OF_STOCK") {
-        if (hs1) {
-          hs1.stock = Number.isInteger(d.stockRemaining) && d.stockRemaining >= 0 ? d.stockRemaining : 0;
-        }
+        hs1Stock = Number.isInteger(d.stockRemaining) && d.stockRemaining >= 0 ? d.stockRemaining : 0;
         hs1InventoryState = "ready";
         render();
         $("#toast").textContent = d.error || "Payment was captured, but HS1 stock ran out. Please contact us about a refund.";
       } else if (d.inventoryStatus === "UPDATE_FAILED") {
         // The payment may have completed while the inventory write failed; do not show a stale count.
+        hs1Stock = null;
         hs1InventoryState = "unavailable";
         render();
         $("#toast").textContent = d.error || "Payment was captured, but inventory needs attention. Please contact us.";
       } else if (d.status === "COMPLETED") {
         if (["UPDATED", "ALREADY_UPDATED"].includes(d.inventoryStatus)
             && Number.isInteger(d.stockRemaining) && d.stockRemaining >= 0) {
-          if (hs1) hs1.stock = d.stockRemaining;
+          hs1Stock = d.stockRemaining;
           hs1InventoryState = "ready";
           render();
         }
