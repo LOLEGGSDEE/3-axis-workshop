@@ -150,7 +150,7 @@ const CATALOG = [
   ])
 ];
 
-const PREBUILD_PRICE = 365;
+const PREBUILD_PRICE = 330;
 const PREBUILD_COLORS = new Map([
   ["black", "Black"],
   ["white", "White"],
