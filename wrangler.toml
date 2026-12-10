@@ -3,8 +3,8 @@ main = "worker.js"
 compatibility_date = "2026-12-10"
 
 [vars]
-PAYPAL_CLIENT_ID = "Ac4PgONpbNZsxup1tp9MADe8ETSnoY7N1j1_hNbXFNdVmRrFUJGumbMex7XnB2Gd6TEVMpqX6zTVt4ho"
-PAYPAL_ENV = "sandbox"
+PAYPAL_CLIENT_ID = "BAAZ-h20VJmdKE98IkcHpQv3eo57D8-ONdmIHnjFXa-COEn5r_ZP2bdOaqOJKCS9eOnsU0jbYLyyOWAK-o"
+PAYPAL_ENV = "live"
 
 [[durable_objects.bindings]]
 name = "INVENTORY"
