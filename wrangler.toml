@@ -2,10 +2,14 @@ name = "3axispaypalcheckout"
 main = "worker.js"
 compatibility_date = "2026-12-10"
 
+[vars]
+PAYPAL_CLIENT_ID = "Ac4PgONpbNZsxup1tp9MADe8ETSnoY7N1j1_hNbXFNdVmRrFUJGumbMex7XnB2Gd6TEVMpqX6zTVt4ho"
+PAYPAL_ENV = "sandbox"
+
 [[durable_objects.bindings]]
 name = "INVENTORY"
 class_name = "InventoryDO"
 
 [[migrations]]
 tag = "v1"
-new_sqlite_classes = ["InventoryDO"]
+new_sqlite_classes = [ "InventoryDO" ]
