@@ -5,6 +5,10 @@
 //   PAYPAL_CLIENT_ID  (secret or plain variable; this is the PayPal app client ID)
 //   PAYPAL_SECRET     (secret; never expose this in the browser)
 //   PAYPAL_ENV        optional: "sandbox" for testing; defaults to "live"
+//   INVENTORY_ADMIN_TOKEN  temporary secret for the one-time stock restore route
+//
+// Temporary recovery: POST /admin/restore-test-stock with a Bearer token to restore
+// the production HS1 count to 2 once. Remove this route and token after use.
 //
 // Important: catalog entries with stock: 0 are blocked server-side. HS1 stock is
 // persisted in a Durable Object and decremented after PayPal capture completes.
@@ -259,7 +263,7 @@ function corsHeaders() {
   return {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Access-Control-Max-Age": "86400"
   };
 }
@@ -322,6 +326,17 @@ function paypalError(data, fallback) {
   return detail || fallback;
 }
 
+function tokenMatches(expected, supplied) {
+  if (typeof expected !== "string" || typeof supplied !== "string" || !expected || expected.length !== supplied.length) {
+    return false;
+  }
+  let difference = 0;
+  for (let i = 0; i < expected.length; i++) {
+    difference |= expected.charCodeAt(i) ^ supplied.charCodeAt(i);
+  }
+  return difference === 0;
+}
+
 // Durable Objects persist inventory between Worker requests and serialize updates.
 // Set this to the real remaining HS1 quantity before the DO is first used.
 const HS1_INITIAL_STOCK = 2;
@@ -374,6 +389,21 @@ export class InventoryDO {
       return jsonResponse({ sku: "hs1", available }, available > 0 ? 200 : 409);
     }
 
+    if (url.pathname === "/admin/restore-test-stock") {
+      const result = await this.ctx.storage.transaction(async tx => {
+        const markerKey = "admin:restore-sandbox-test-stock-v1";
+        const alreadyRestored = await tx.get(markerKey);
+        const currentStock = await tx.get("stock:hs1");
+        if (alreadyRestored) {
+          return { state: "already_restored", stockRemaining: currentStock };
+        }
+        await tx.put("stock:hs1", 2);
+        await tx.put(markerKey, { restoredAt: Date.now(), stock: 2 });
+        return { state: "restored", stockRemaining: 2 };
+      });
+      return jsonResponse(result);
+    }
+
     if (url.pathname === "/record-order") {
       const orderID = typeof body.orderID === "string" ? body.orderID.trim() : "";
       const sku = body.sku === "hs1" ? "hs1" : body.sku === null ? null : undefined;
@@ -413,7 +443,13 @@ export class InventoryDO {
         const record = await tx.get(key);
         if (!record) return { state: "not_tracked" };
         if (record.state === "captured") {
-          return { state: "already_captured", stockRemaining: record.stockRemaining };
+          const currentStock = record.sku === "hs1" ? await tx.get("stock:hs1") : undefined;
+          return {
+            state: "already_captured",
+            stockRemaining: Number.isInteger(currentStock) && currentStock >= 0
+              ? currentStock
+              : record.stockRemaining
+          };
         }
         if (record.state === "out_of_stock_after_capture") {
           return { state: "out_of_stock", stockRemaining: 0 };
@@ -458,6 +494,22 @@ export default {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders() });
+    }
+    if (url.pathname === "/admin/restore-test-stock") {
+      if (request.method !== "POST") {
+        return jsonResponse({ error: "Method not allowed" }, 405);
+      }
+      const authorization = request.headers.get("Authorization") || "";
+      const suppliedToken = authorization.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() || "";
+      if (!tokenMatches(env.INVENTORY_ADMIN_TOKEN, suppliedToken)) {
+        return jsonResponse({ error: "Not found" }, 404);
+      }
+      try {
+        const result = await inventoryRequest(env, "/admin/restore-test-stock");
+        return jsonResponse(result.data, result.response.status);
+      } catch (error) {
+        return jsonResponse({ error: error?.message || "Inventory restore failed." }, 500);
+      }
     }
     if (request.method === "GET" && url.pathname === "/inventory") {
       try {
@@ -568,11 +620,19 @@ export default {
           return jsonResponse({ error: "Order tracking record not found. Please restart checkout." }, 409);
         }
         if (tracked.data.state === "captured") {
+          let stockRemaining = tracked.data.stockRemaining;
+          if (tracked.data.sku === "hs1") {
+            const currentInventory = await inventoryRequest(env, "/check-stock");
+            if (!Number.isInteger(currentInventory.data.available) || currentInventory.data.available < 0) {
+              return jsonResponse({ error: "Could not verify HS1 inventory. Please contact support." }, 503);
+            }
+            stockRemaining = currentInventory.data.available;
+          }
           return jsonResponse({
             id: orderID,
             status: "COMPLETED",
             inventoryStatus: tracked.data.sku === "hs1" ? "ALREADY_UPDATED" : "NOT_APPLICABLE",
-            stockRemaining: tracked.data.stockRemaining
+            stockRemaining
           });
         }
         if (tracked.data.state === "out_of_stock_after_capture") {
