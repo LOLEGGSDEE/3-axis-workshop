@@ -342,9 +342,11 @@ const STEPS = [
 const sel = {};
 let cur = 0;
 let mode = "custom";
-// HS1 Pre-build remains unavailable until the server returns a verified inventory count.
-let hs1InventoryState = "loading";
+// Tracked products remain unavailable until the server returns verified inventory counts.
+let inventoryState = "loading";
 let hs1Stock = null;
+let hs2PrebuildStock = null;
+let suiStock = null;
 let prebuildColor = "";
 let prebuildStick = "";
 let prebuildCap = "";
@@ -377,6 +379,25 @@ const isPrebuildMode = () => mode === "prebuild" || mode === "prebuild_hs1";
 const isHS1Prebuild = () => mode === "prebuild_hs1";
 const prebuildModelName = () => isHS1Prebuild() ? "Hyper Strike" : "Hyper Strike 2";
 const currentPrebuildPrice = () => isHS1Prebuild() ? PREBUILD_HS1_PRICE : PREBUILD_PRICE;
+const inventoryStock = sku => ({hs1:hs1Stock,hs2_prebuild:hs2PrebuildStock,sui:suiStock})[sku];
+const hasInventoryStock = sku => inventoryState==="ready" && Number.isInteger(inventoryStock(sku)) && inventoryStock(sku)>0;
+const inventoryStatusText = sku => {
+  if(inventoryState==="loading") return "Checking stock…";
+  if(inventoryState!=="ready") return "Stock status unavailable; checkout is disabled.";
+  const count = inventoryStock(sku);
+  if(!Number.isInteger(count) || count<0) return "Stock status unavailable; checkout is disabled.";
+  if(count===0) return "Out of stock";
+  return sku==="hs1" ? `Only ${count} left` : `${count} Stock Left`;
+};
+const setInventoryStock = (sku,count) => {
+  if(!Number.isInteger(count) || count<0) return false;
+  if(sku==="hs1") hs1Stock=count;
+  else if(sku==="hs2_prebuild") hs2PrebuildStock=count;
+  else if(sku==="sui") suiStock=count;
+  else return false;
+  inventoryState="ready";
+  return true;
+};
 const $ = s => document.querySelector(s);
 const EXCHANGE_RATES = {USD:1,CAD:1}; // prices are already in CAD
 const CURRENCY_SYMBOLS = {USD:"$",CAD:"CA$"};
@@ -425,10 +446,8 @@ function renderPrebuild(){
     const val = (k==="Shell" && prebuildColor) ? `${baseValue} (${PREBUILD_COLORS.find(x=>x.id===prebuildColor).n})` : baseValue;
     return `<div class="inc-row"><span>${k}</span><span>${val}</span></div>`;
   }).join("");
-  const hs1StockText = hs1InventoryState==="loading" ? "Checking HS1 stock…"
-    : hs1InventoryState==="ready" ? (Number.isInteger(hs1Stock) && hs1Stock>0 ? `${hs1Stock} in stock` : "Out of stock")
-    : "Stock unavailable; checkout is disabled.";
-  const stockStatus = isHS1Prebuild() ? `<p class="note" role="status">${hs1StockText}</p>` : "";
+  const stockSku = isHS1Prebuild() ? "hs1" : "hs2_prebuild";
+  const stockStatus = `<p class="note" role="status">${inventoryStatusText(stockSku)}</p>`;
   $("#tabs").style.display = "none";
   $("#stage").innerHTML = `<h2>${modelName} Pre-built</h2>
     <p class="sub">Ready-to-build ${modelName} with Soft Touch shell (${fmt(price)}). Choose your shell color, joystick module, and stick caps below.</p>
@@ -452,13 +471,23 @@ function renderStage(){
     h += `<div class="grid${g.compact?" row":""}${g.id.startsWith("padcap_")?" cap-grid":""}">`;
     visOpts(g).forEach(o=>{
       const on = picked(g).includes(o.id);
-      const outOfStock = o.stock === 0;
-      const hasStockLeft = Number.isInteger(o.stock) && o.stock > 0;
-      const disabled = outOfStock;
+      const trackedSku = g.id==="board" && o.id==="sui" ? "sui"
+        : g.id==="board" && o.id==="hs2" ? "hs2_prebuild"
+        : null;
+      const stockCount = trackedSku ? inventoryStock(trackedSku) : o.stock;
+      const stockPending = trackedSku && inventoryState!=="ready";
+      const outOfStock = trackedSku
+        ? inventoryState==="ready" && Number.isInteger(stockCount) && stockCount===0
+        : o.stock===0;
+      const hasStockLeft = trackedSku
+        ? inventoryState==="ready" && Number.isInteger(stockCount) && stockCount>0
+        : Number.isInteger(o.stock) && o.stock>0;
+      const disabled = outOfStock || stockPending;
+      const stockMessage = inventoryState==="loading" ? "Checking stock…" : "Stock status unavailable";
       h += `<div><button class="opt" aria-pressed="${on}" ${disabled?"disabled aria-disabled=\"true\"":""} data-g="${g.id}" data-o="${o.id}">
         ${o.img?`<img src="${o.img}" alt="${o.n}">`:""}<span class="n"><span>${o.n}</span>${g.id==="padpos"?"":`<span class="p ${outOfStock?"stock-status":""}">${outOfStock?"Out of stock":(o.p?"+"+fmt(o.p):"Free")}</span>`}</span>
         ${descOf(o)?`<span class="d">${descOf(o)}</span>`:""}
-        ${hasStockLeft?`<span class="stock-left">${o.stock} left</span>`:""}</button>`;
+        ${stockPending?`<span class="stock-left ${inventoryState==="loading"?"stock-pending":""}" role="status">${stockMessage}</span>`:hasStockLeft?`<span class="stock-left">${trackedSku?inventoryStatusText(trackedSku):`${o.stock} left`}</span>`:""}</button>`;
       h += `</div>`;
     });
     h += `</div></fieldset>`;
@@ -496,8 +525,7 @@ function renderSummary(){
       stickObj ? `<li><span>Joystick module: ${stickObj.n}</span><span>Free</span></li>` : `<li class="empty">Select a Joystick module.</li>`,
       capObj ? `<li><span>Stick caps: ${capObj.n}</span><span>Free</span></li>` : `<li class="empty">Select Stick caps.</li>`,
       `<li><span>Face buttons & D-Pad: Smart Switch</span><span>Included</span></li>`,
-      `<li><span>Bumpers and triggers: Smart Switch</span><span>Included</span></li>`,
-      `<li><span>Rear buttons: 2 Anti-Slip Dotted Button</span><span>Included</span></li>`
+      `<li><span>Bumpers and triggers: Smart Switch</span><span>Included</span></li>`
     ];
     $("#count").textContent = "(Pre-built)";
     $("#list").innerHTML = items.join("");
@@ -554,23 +582,24 @@ const PAYPAL_CLIENT_ID = "BAAZ-h20VJmdKE98IkcHpQv3eo57D8-ONdmIHnjFXa-COEn5r_ZP2b
 // 部署 worker.js 后，把下面的地址替换成你的 Cloudflare Worker 地址（例如 https://3axis-pay.你的子域名.workers.dev）
 const WORKER_URL = "https://3axispaypalcheckout.three-axis-checkout.workers.dev";
 
-async function refreshHS1Stock(){
-  hs1InventoryState = "loading";
-  hs1Stock = null;
+async function refreshInventory(){
+  inventoryState = "loading";
+  hs1Stock = hs2PrebuildStock = suiStock = null;
   render();
   try {
     const res = await fetch(`${WORKER_URL}/inventory`, { cache: "no-store" });
     if (!res.ok) throw new Error(`Inventory endpoint returned HTTP ${res.status}.`);
     const data = await res.json();
-    if (!Number.isInteger(data.hs1) || data.hs1 < 0) {
-      throw new Error("Inventory response did not contain a valid HS1 count.");
+    const counts = [data.hs1, data.hs2_prebuild, data.sui];
+    if (counts.some(count => !Number.isInteger(count) || count < 0)) {
+      throw new Error("Inventory response did not contain valid stock counts.");
     }
-    hs1Stock = data.hs1;
-    hs1InventoryState = "ready";
+    [hs1Stock, hs2PrebuildStock, suiStock] = counts;
+    inventoryState = "ready";
   } catch (err) {
-    hs1Stock = null;
-    hs1InventoryState = "unavailable";
-    console.warn("Could not refresh HS1 stock", err);
+    hs1Stock = hs2PrebuildStock = suiStock = null;
+    inventoryState = "unavailable";
+    console.warn("Could not refresh inventory", err);
   } finally {
     render();
   }
@@ -614,13 +643,19 @@ async function mountPayPal(){
           throw new Error("Incomplete build");
         }
       }
-      if (isHS1Prebuild()) {
-        if (hs1InventoryState !== "ready" || !Number.isInteger(hs1Stock) || hs1Stock < 1) {
-          toast(hs1InventoryState === "ready"
-            ? "Hyper Strike is out of stock."
-            : "Could not verify HS1 stock. Please refresh and try again.");
-          throw new Error("HS1 inventory unavailable");
-        }
+      const requiredSku = isHS1Prebuild() ? "hs1"
+        : mode==="prebuild" ? "hs2_prebuild"
+        : mode==="custom" && sel.board==="hs2" ? "hs2_prebuild"
+        : mode==="custom" && sel.board==="sui" ? "sui"
+        : null;
+      if (requiredSku && !hasInventoryStock(requiredSku)) {
+        const productName = requiredSku==="hs1" ? "Hyper Strike"
+          : requiredSku==="hs2_prebuild" ? "Hyper Strike 2"
+          : "DS4 Sui";
+        toast(inventoryState==="ready"
+          ? `${productName} is out of stock.`
+          : `Could not verify ${productName} stock. Please refresh and try again.`);
+        throw new Error(`${requiredSku} inventory unavailable`);
       }
       if (WORKER_URL.includes("YOUR-WORKER")) {
         toast("Please configure WORKER_URL first.");
@@ -650,22 +685,27 @@ async function mountPayPal(){
         throw new Error(d.error || "Capture failed");
       }
       if (d.inventoryStatus === "OUT_OF_STOCK") {
-        hs1Stock = Number.isInteger(d.stockRemaining) && d.stockRemaining >= 0 ? d.stockRemaining : 0;
-        hs1InventoryState = "ready";
+        const updated = setInventoryStock(d.sku, Number.isInteger(d.stockRemaining) && d.stockRemaining >= 0 ? d.stockRemaining : 0);
+        if (!updated) {
+          inventoryState = "unavailable";
+          hs1Stock = hs2PrebuildStock = suiStock = null;
+        }
         render();
-        $("#toast").textContent = d.error || "Payment was captured, but HS1 stock ran out. Please contact us about a refund.";
+        $("#toast").textContent = d.error || "Payment was captured, but stock ran out. Please contact us about a refund.";
       } else if (d.inventoryStatus === "UPDATE_FAILED") {
-        // The payment may have completed while the inventory write failed; do not show a stale count.
-        hs1Stock = null;
-        hs1InventoryState = "unavailable";
+        // The payment may have completed while the inventory write failed; do not show stale counts.
+        inventoryState = "unavailable";
+        hs1Stock = hs2PrebuildStock = suiStock = null;
         render();
         $("#toast").textContent = d.error || "Payment was captured, but inventory needs attention. Please contact us.";
       } else if (d.status === "COMPLETED") {
-        if (["UPDATED", "ALREADY_UPDATED"].includes(d.inventoryStatus)
-            && Number.isInteger(d.stockRemaining) && d.stockRemaining >= 0) {
-          hs1Stock = d.stockRemaining;
-          hs1InventoryState = "ready";
-          render();
+        if (["UPDATED", "ALREADY_UPDATED"].includes(d.inventoryStatus)) {
+          if (setInventoryStock(d.sku, d.stockRemaining)) render();
+          else {
+            inventoryState = "unavailable";
+            hs1Stock = hs2PrebuildStock = suiStock = null;
+            render();
+          }
         }
         $("#toast").textContent = "Payment received! PayPal order number: " + d.id + ". We'll contact you when your build is ready.";
       } else {
@@ -674,13 +714,13 @@ async function mountPayPal(){
     },
     onError: (err) => {
       const message = String(err);
-      if (message.includes("Incomplete build") || message.includes("HS1 inventory unavailable")) return;
+      if (message.includes("Incomplete build") || message.includes("inventory unavailable")) return;
       toast("We could not confirm the payment. Check your PayPal activity before retrying, or contact us.");
     }
   }).render("#paypal-btn");
 }
 mountPayPal();
-refreshHS1Stock();
+refreshInventory();
 </script>
 </body>
 </html>
