@@ -22,7 +22,6 @@ const CATALOG = [
     { id: "stock", n: "Stock", p: 70 },
     { id: "fb8k", n: "DS4 Firebird A", p: 170, stock: 0 },
     { id: "fb1k", n: "DS4 Firebird 1K", p: 150, stock: 0 },
-    { id: "hs1", n: "DS4 HyperStrike 1", p: 150, stock: 2 },
     { id: "hs2", n: "DS4 HyperStrike 2", p: 170 },
     { id: "sui", n: "DS4 Sui", p: 130 }
   ]},
@@ -151,6 +150,7 @@ const CATALOG = [
 ];
 
 const PREBUILD_PRICE = 330;
+const PREBUILD_HS1_PRICE = 290;
 const PREBUILD_COLORS = new Map([
   ["black", "Black"],
   ["white", "White"],
@@ -183,14 +183,17 @@ function computePrebuild(body) {
   const color = PREBUILD_COLORS.get(body?.prebuildColor);
   const stick = PREBUILD_STICKS.get(body?.prebuildStick);
   const cap = PREBUILD_CAPS.get(body?.prebuildCap);
+  const isHS1 = body?.mode === "prebuild_hs1";
+  const modelName = isHS1 ? "Hyper Strike 1 (HS1)" : "Hyper Strike 2 (HS2)";
+  const price = isHS1 ? PREBUILD_HS1_PRICE : PREBUILD_PRICE;
 
   if (!color) return { error: "Missing or invalid Soft Touch color." };
   if (!stick) return { error: "Missing or invalid Joystick module." };
   if (!cap) return { error: "Missing or invalid Stick caps." };
 
-  const total = PREBUILD_PRICE.toFixed(2);
+  const total = price.toFixed(2);
   const items = [
-    makePayPalItem("Hyper Strike 2 (HS2) Pre-built (Soft Touch, Smart Switch, 2 Rear)", PREBUILD_PRICE),
+    makePayPalItem(`${modelName} Pre-built (Soft Touch, Smart Switch, 2 Rear)`, price),
     makePayPalItem(`Soft Touch color: ${color}`, 0),
     makePayPalItem(`Joystick module: ${stick}`, 0),
     makePayPalItem(`Stick caps: ${cap}`, 0)
@@ -541,17 +544,17 @@ export default {
 
     try {
       if (url.pathname === "/create-order") {
-        if (body.mode !== undefined && body.mode !== "custom" && body.mode !== "prebuild") {
+        if (body.mode !== undefined && !["custom", "prebuild", "prebuild_hs1"].includes(body.mode)) {
           return jsonResponse({ error: "Invalid order mode." }, 400);
         }
-        const isPrebuild = body.mode === "prebuild";
+        const isPrebuild = body.mode === "prebuild" || body.mode === "prebuild_hs1";
         const build = isPrebuild ? computePrebuild(body) : computeBuild(body.sel);
         if (build.error) return jsonResponse({ error: build.error }, 400);
         if (!env.INVENTORY) {
           return jsonResponse({ error: "The INVENTORY Durable Object binding is not configured." }, 503);
         }
 
-        const sku = !isPrebuild && body.sel?.board === "hs1" ? "hs1" : null;
+        const sku = body.mode === "prebuild_hs1" ? "hs1" : null;
         if (sku === "hs1") {
           const inventory = await inventoryRequest(env, "/check-stock");
           if (!Number.isInteger(inventory.data.available) || inventory.data.available < 0) {
@@ -563,9 +566,11 @@ export default {
         }
 
         const { base, token } = await getPayPalAccessToken(env);
-        const description = isPrebuild
-          ? "3axiscontroller HS2 Pre-built"
-          : "3axiscontroller DS4 custom build";
+        const description = body.mode === "prebuild_hs1"
+          ? "3axiscontroller HS1 Pre-built"
+          : isPrebuild
+            ? "3axiscontroller HS2 Pre-built"
+            : "3axiscontroller DS4 custom build";
         const response = await fetch(`${base}/v2/checkout/orders`, {
           method: "POST",
           headers: {
