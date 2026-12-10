@@ -23,7 +23,7 @@ const CATALOG = [
     { id: "fb8k", n: "DS4 Firebird A", p: 170, stock: 0 },
     { id: "fb1k", n: "DS4 Firebird 1K", p: 150, stock: 0 },
     { id: "hs1", n: "DS4 HyperStrike 1", p: 150, stock: 2 },
-    { id: "hs2", n: "DS4 HyperStrike 2", p: 170 },
+    { id: "hs2", n: "DS4 HyperStrike 2", p: 170, stock: 5 },
     { id: "sui", n: "DS4 Sui", p: 130 }
   ]},
   { id: "shell_f", t: "Shells", req: true, opts: [
