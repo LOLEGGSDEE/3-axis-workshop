@@ -211,7 +211,6 @@ const STEPS = [
   {id:"board",t:"Board",req:true,opts:[
    {id:"stock",n:"Stock",p:70,d:"Keep the original DS4 mainboard."},
    {id:"fb8k",n:"DS4 Firebird A",p:170,stock:0,d:"8K polling rate, 12-bit sticks, 8 customizable back buttons, analog triggers and capacitive touch sensing (no rumble). Includes a built-in USB-C port."},
-   {id:"fb1k",n:"DS4 Firebird 1K",p:150,stock:0,d:"1K polling rate, 12-bit sticks, 8 customizable back buttons, analog triggers (no capacitive touch sensing; rumble optional). Includes a built-in USB-C port."},
    {id:"hs2",n:"DS4 HyperStrike 2",p:170,d:"8K polling rate, 16-bit sticks, 8 customizable back buttons, analog triggers and gyro. Touchpad and rumble optional. Includes a built-in USB-C port."},
    {id:"sui",n:"DS4 Sui",p:130,d:"8K polling rate, 14-bit sticks, 8 customizable back buttons (no analog triggers, rumble, touchpad or gyro). Includes a built-in USB-C port."},
 ]}]},
@@ -249,7 +248,7 @@ const STEPS = [
    show:c=>c.sel.board==="stock",
    opts:[{id:"yes",n:"Yes",p:10}]},
   {id:"add_rumble",t:"Rumble",
-   show:c=>["fb1k","hs2"].includes(c.sel.board),
+   show:c=>c.sel.board==="hs2",
    opts:[{id:"yes",n:"Add rumble",p:5,d:"Installs rumble motors."}]},
   {id:"tpad",t:"Touchpad",
    show:c=>["fb8k","hs2"].includes(c.sel.board),
