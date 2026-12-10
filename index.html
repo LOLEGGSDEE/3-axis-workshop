@@ -188,11 +188,11 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
   <details><summary>Turnaround time</summary><p>Custom controllers are built in the order orders are placed. We will ship your controller within 1 week after it is finished.</p></details>
   <details><summary>Shipping</summary><p>We ship worldwide. Your payment now covers the build only. When your controller is finished and packed, we contact you to pay shipping, then ship it with tracking. International orders may be subject to local import duties and taxes. These are not included in the price and are the customer's responsibility.</p></details>
   <details><summary>Warranty</summary><p>3-month warranty on the whole controller.</p></details>
-  <details><summary>Contact Us</summary><p><a href="mailto:3axiscontroller@gmail.com">3axiscontroller@gmail.com</a></p></details>
+  <details><summary>Contact Us</summary><p><a href="/cdn-cgi/l/email-protection#a695c7decfd5c5c9c8d2d4c9cacac3d4e6c1cbc7cfca88c5c9cb"><span class="__cf_email__" data-cfemail="e0d381988993838f8e94928f8c8c8592a0878d81898cce838f8d">[email&#160;protected]</span></a></p></details>
 </section>
 <footer>Copyright &copy; 2026 3 Axis Controller. All rights reserved.</footer>
 
-<script>
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
 const SHOP = { name:"3axiscontroller", email:"ozisanchensou@gmail.com", contact:"ozisanchensou@gmail.com" };  // CAD; shipping is billed separately after the build, not at checkout
 
 const rearQty = c => +(c.sel.pad||"n0").slice(1);
@@ -251,7 +251,7 @@ const STEPS = [
    {id:"mouse",n:"Default Size Switch",p:15,img:"./default_size_switch.jpg"}]},
   {id:"menusw",t:"Share&Option",req:true,compact:true,opts:[
    {id:"stock",n:"Stock",p:0},
-   {id:"fast",n:"Tactile Switch",p:15,img:"./tactile_switches.png"},
+   {id:"fast",n:"Tactile Switch",p:15,img:"./default_size_switch.jpg"},
    {id:"mouse",n:"Default Size Switch",p:25,img:"./default_size_switch.jpg"}]},
   {id:"pssw",t:"PS Button",req:true,compact:true,opts:[
    {id:"stock",n:"Stock",p:0},
@@ -290,8 +290,8 @@ const STEPS = [
    [{id:"d0",n:"Stock",p:0}].concat([20,30,40].map(v=>({id:"d"+v,n:"-"+v+"%",p:10})))},
   {id:"caps",t:"Stick caps",req:true,opts:[
    {id:"stock",n:"Stock",p:0},
-   {id:"lj",n:"Lead Joy Magic Cap 2.0",p:20,img:"leadjoy_magic_cap.jpg"},
-   {id:"zd",n:"ZD stick Cap",p:20,img:"zd_stick_cap.jpg"}]}]},
+   {id:"lj",n:"Lead Joy Magic Cap 2.0",p:20,img:"leadjoy-magic-cap-2.jpg"},
+   {id:"zd",n:"ZD stick Cap",p:20,img:"zd-stick-cap.jpg"}]}]},
  {t:"Rear button",s:"Choose how many rear buttons you want, their positions, switch force, and cap.",g:[
   {id:"pad",t:"Rear Button Quantity",req:true,
    note:"Choose 2, 4, or 6 rear buttons (or None).",
@@ -527,6 +527,23 @@ render();
 const PAYPAL_CLIENT_ID = "BAAZ-h20VJmdKE98IkcHpQv3eo57D8-ONdmIHnjFXa-COEn5r_ZP2bdOaqOJKCS9eOnsU0jbYLyyOWAK-o";
 // 部署 worker.js 后，把下面的地址替换成你的 Cloudflare Worker 地址（例如 https://3axis-pay.你的子域名.workers.dev）
 const WORKER_URL = "https://3axispaypalcheckout.three-axis-checkout.workers.dev";
+
+async function refreshHS1Stock(){
+  try {
+    const res = await fetch(`${WORKER_URL}/inventory`, { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    const board = STEPS[0].g.find(g => g.id === "board");
+    const hs1 = board?.opts.find(o => o.id === "hs1");
+    if (hs1 && Number.isInteger(data.hs1) && data.hs1 >= 0) {
+      hs1.stock = data.hs1;
+      render();
+    }
+  } catch (err) {
+    console.warn("Could not refresh HS1 stock", err);
+  }
+}
+
 const unitPrice = (cur, p) => Math.round(Number(p)*100)/100;
 const cents = n => Math.round(n*100);
 
@@ -592,7 +609,15 @@ async function mountPayPal(){
         toast(d.error || "Payment capture failed.");
         throw new Error(d.error || "Capture failed");
       }
-      if (d.status === "COMPLETED") {
+      if (d.inventoryStatus === "OUT_OF_STOCK" || d.inventoryStatus === "UPDATE_FAILED") {
+        $("#toast").textContent = d.error || "Payment completed, but inventory needs attention. Please contact us.";
+      } else if (d.status === "COMPLETED") {
+        if (d.inventoryStatus === "UPDATED" && Number.isInteger(d.stockRemaining)) {
+          const board = STEPS[0].g.find(g => g.id === "board");
+          const hs1 = board?.opts.find(o => o.id === "hs1");
+          if (hs1) hs1.stock = d.stockRemaining;
+          render();
+        }
         $("#toast").textContent = "Payment received! PayPal order number: " + d.id + ". We'll contact you when your build is ready.";
       } else {
         $("#toast").textContent = "PayPal returned status " + (d.status || "UNKNOWN") + ". We'll confirm payment before starting your build.";
@@ -605,6 +630,7 @@ async function mountPayPal(){
   }).render("#paypal-btn");
 }
 mountPayPal();
+refreshHS1Stock();
 </script>
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a67a8cf369367091',t:'MTc5Njg4Nzg5Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a67a8cf369367091',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
