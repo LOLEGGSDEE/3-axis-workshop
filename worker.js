@@ -21,7 +21,6 @@ const CATALOG = [
   { id: "board", t: "Board", req: true, opts: [
     { id: "stock", n: "Stock", p: 70 },
     { id: "fb8k", n: "DS4 Firebird A", p: 170, stock: 0 },
-    { id: "fb1k", n: "DS4 Firebird 1K", p: 150, stock: 0 },
     { id: "hs2", n: "DS4 HyperStrike 2", p: 170 },
     { id: "sui", n: "DS4 Sui", p: 130 }
   ]},
@@ -58,7 +57,7 @@ const CATALOG = [
   { id: "rumble", t: "Remove rumble", req: false, show: s => s.board === "stock", opts: [
     { id: "yes", n: "Yes", p: 10 }
   ]},
-  { id: "add_rumble", t: "Rumble", req: false, show: s => ["fb1k", "hs2"].includes(s.board), opts: [
+  { id: "add_rumble", t: "Rumble", req: false, show: s => s.board === "hs2", opts: [
     { id: "yes", n: "Add rumble", p: 5 }
   ]},
   { id: "tpad", t: "Touchpad", req: false, show: s => ["fb8k", "hs2"].includes(s.board), opts: [
