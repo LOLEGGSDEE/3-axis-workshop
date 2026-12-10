@@ -184,7 +184,7 @@ function computePrebuild(body) {
   const stick = PREBUILD_STICKS.get(body?.prebuildStick);
   const cap = PREBUILD_CAPS.get(body?.prebuildCap);
   const isHS1 = body?.mode === "prebuild_hs1";
-  const modelName = isHS1 ? "Hyper Strike 1 (HS1)" : "Hyper Strike 2 (HS2)";
+  const modelName = isHS1 ? "Hyper Strike" : "Hyper Strike 2";
   const price = isHS1 ? PREBUILD_HS1_PRICE : PREBUILD_PRICE;
 
   if (!color) return { error: "Missing or invalid Soft Touch color." };
@@ -561,16 +561,16 @@ export default {
             return jsonResponse({ error: "Could not verify HS1 inventory. Please try again." }, 503);
           }
           if (inventory.data.available < 1) {
-            return jsonResponse({ error: "Out of stock: DS4 HyperStrike 1." }, 409);
+            return jsonResponse({ error: "Out of stock: Hyper Strike." }, 409);
           }
         }
 
         const { base, token } = await getPayPalAccessToken(env);
         const description = body.mode === "prebuild_hs1"
-          ? "3axiscontroller HS1 Pre-built"
+          ? "3axiscontroller Hyper Strike Pre-built"
           : isPrebuild
-            ? "3axiscontroller HS2 Pre-built"
-            : "3axiscontroller DS4 custom build";
+            ? "3axiscontroller Hyper Strike 2 Pre-built"
+            : "3axiscontroller Custom Controller build";
         const response = await fetch(`${base}/v2/checkout/orders`, {
           method: "POST",
           headers: {
