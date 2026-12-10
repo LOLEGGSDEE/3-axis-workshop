@@ -299,7 +299,7 @@ const STEPS = [
   {id:"padpos",t:"Rear Button Position",multi:true,show:c=>!!c.sel.pad&&c.sel.pad!=="n0",
    max:c=>rearQty(c)/2,
    note:c=>`Each position is a pair of buttons. Choose ${rearQty(c)/2} position${rearQty(c)/2>1?"s":""} using the numbers in the photo. You will then pick the switch and cap for each position below.`,
-   img:"./paddle-positions.jpg",
+   img:"./paddle_positions.jpg",
    opts:[{id:"p34",n:"Position (3+4)",p:0,d:"Inner pair: left inner + right inner."},
          {id:"p56",n:"Position (5+6)",p:0,d:"Outer pair: left outer + right outer."},
          {id:"p78",n:"Position (7+8)",p:0,d:"Grip pair: left grip + right grip."}]},
