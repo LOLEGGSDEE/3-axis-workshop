@@ -16,6 +16,8 @@
 // still require a manual refund if the final unit is sold.
 
 const CURRENCY = "CAD";
+const INITIAL_STOCK = Object.freeze({ hs1: 2, hs2_prebuild: 10, sui: 10 });
+const hasInventorySku = sku => typeof sku === "string" && Object.prototype.hasOwnProperty.call(INITIAL_STOCK, sku);
 
 const CATALOG = [
   { id: "board", t: "Board", req: true, opts: [
@@ -192,7 +194,7 @@ function computePrebuild(body) {
 
   const total = price.toFixed(2);
   const items = [
-    makePayPalItem(`${modelName} Pre-built (Soft Touch, Smart Switch, 2 Rear)`, price),
+    makePayPalItem(`${modelName} Pre-built (Soft Touch, Smart Switch)`, price),
     makePayPalItem(`Soft Touch color: ${color}`, 0),
     makePayPalItem(`Joystick module: ${stick}`, 0),
     makePayPalItem(`Stick caps: ${cap}`, 0)
@@ -339,8 +341,7 @@ function tokenMatches(expected, supplied) {
 }
 
 // Durable Objects persist inventory between Worker requests and serialize updates.
-// Set this to the real remaining HS1 quantity before the DO is first used.
-const HS1_INITIAL_STOCK = 2;
+// INITIAL_STOCK values seed only SKUs that do not yet have a stored count.
 const INVENTORY_OBJECT_NAME = "3axiscontroller-inventory";
 
 async function inventoryRequest(env, path, payload = {}) {
@@ -379,15 +380,23 @@ export class InventoryDO {
     }
 
     if (url.pathname === "/check-stock") {
+      const sku = body.sku === undefined ? "hs1" : body.sku;
+      if (!hasInventorySku(sku)) {
+        return jsonResponse({ error: "Invalid inventory SKU." }, 400);
+      }
+      const stockKey = `stock:${sku}`;
       const available = await this.ctx.storage.transaction(async tx => {
-        let stock = await tx.get("stock:hs1");
+        let stock = await tx.get(stockKey);
         if (stock === undefined) {
-          stock = HS1_INITIAL_STOCK;
-          await tx.put("stock:hs1", stock);
+          stock = INITIAL_STOCK[sku];
+          await tx.put(stockKey, stock);
         }
         return stock;
       });
-      return jsonResponse({ sku: "hs1", available }, available > 0 ? 200 : 409);
+      if (!Number.isInteger(available) || available < 0) {
+        return jsonResponse({ error: `Stored ${sku} inventory value is invalid.` }, 500);
+      }
+      return jsonResponse({ sku, available });
     }
 
     if (url.pathname === "/admin/restore-test-stock") {
@@ -398,16 +407,16 @@ export class InventoryDO {
         if (alreadyRestored) {
           return { state: "already_restored", stockRemaining: currentStock };
         }
-        await tx.put("stock:hs1", 2);
-        await tx.put(markerKey, { restoredAt: Date.now(), stock: 2 });
-        return { state: "restored", stockRemaining: 2 };
+        await tx.put("stock:hs1", INITIAL_STOCK.hs1);
+        await tx.put(markerKey, { restoredAt: Date.now(), stock: INITIAL_STOCK.hs1 });
+        return { state: "restored", stockRemaining: INITIAL_STOCK.hs1 };
       });
       return jsonResponse(result);
     }
 
     if (url.pathname === "/record-order") {
       const orderID = typeof body.orderID === "string" ? body.orderID.trim() : "";
-      const sku = body.sku === "hs1" ? "hs1" : body.sku === null ? null : undefined;
+      const sku = body.sku === null ? null : hasInventorySku(body.sku) ? body.sku : undefined;
       if (!orderID || orderID.length > 128 || sku === undefined) {
         return jsonResponse({ error: "Invalid inventory order record." }, 400);
       }
@@ -444,44 +453,51 @@ export class InventoryDO {
         const record = await tx.get(key);
         if (!record) return { state: "not_tracked" };
         if (record.state === "captured") {
-          const currentStock = record.sku === "hs1" ? await tx.get("stock:hs1") : undefined;
+          const currentStock = hasInventorySku(record.sku)
+            ? await tx.get(`stock:${record.sku}`)
+            : undefined;
           return {
             state: "already_captured",
+            sku: record.sku,
             stockRemaining: Number.isInteger(currentStock) && currentStock >= 0
               ? currentStock
               : record.stockRemaining
           };
         }
         if (record.state === "out_of_stock_after_capture") {
-          return { state: "out_of_stock", stockRemaining: 0 };
+          return { state: "out_of_stock", sku: record.sku, stockRemaining: 0 };
         }
-        if (record.sku !== "hs1") {
+        if (record.sku === null) {
           await tx.put(key, { ...record, state: "captured", capturedAt: Date.now() });
-          return { state: "no_stock_item" };
+          return { state: "no_stock_item", sku: null };
+        }
+        if (!hasInventorySku(record.sku)) {
+          throw new Error("Stored inventory SKU is invalid.");
         }
 
-        let stock = await tx.get("stock:hs1");
+        const stockKey = `stock:${record.sku}`;
+        let stock = await tx.get(stockKey);
         if (stock === undefined) {
-          stock = HS1_INITIAL_STOCK;
-          await tx.put("stock:hs1", stock);
+          stock = INITIAL_STOCK[record.sku];
+          await tx.put(stockKey, stock);
         }
         if (!Number.isInteger(stock) || stock < 0) {
-          throw new Error("Stored HS1 inventory value is invalid.");
+          throw new Error(`Stored ${record.sku} inventory value is invalid.`);
         }
         if (stock === 0) {
           await tx.put(key, { ...record, state: "out_of_stock_after_capture", capturedAt: Date.now() });
-          return { state: "out_of_stock", stockRemaining: 0 };
+          return { state: "out_of_stock", sku: record.sku, stockRemaining: 0 };
         }
 
         const remaining = stock - 1;
-        await tx.put("stock:hs1", remaining);
+        await tx.put(stockKey, remaining);
         await tx.put(key, {
           ...record,
           state: "captured",
           stockRemaining: remaining,
           capturedAt: Date.now()
         });
-        return { state: "decremented", stockRemaining: remaining };
+        return { state: "decremented", sku: record.sku, stockRemaining: remaining };
       });
       return jsonResponse(result);
     }
@@ -514,11 +530,15 @@ export default {
     }
     if (request.method === "GET" && url.pathname === "/inventory") {
       try {
-        const result = await inventoryRequest(env, "/check-stock");
-        if (!Number.isInteger(result.data.available) || result.data.available < 0) {
-          return jsonResponse({ error: result.data.error || "Inventory lookup failed." }, 500);
+        const stock = {};
+        for (const sku of Object.keys(INITIAL_STOCK)) {
+          const result = await inventoryRequest(env, "/check-stock", { sku });
+          if (!result.response.ok || !Number.isInteger(result.data.available) || result.data.available < 0) {
+            return jsonResponse({ error: result.data.error || `Inventory lookup failed for ${sku}.` }, 500);
+          }
+          stock[sku] = result.data.available;
         }
-        return jsonResponse({ hs1: result.data.available });
+        return jsonResponse(stock);
       } catch (error) {
         return jsonResponse({ error: error?.message || "Inventory lookup failed." }, 500);
       }
@@ -553,14 +573,21 @@ export default {
           return jsonResponse({ error: "The INVENTORY Durable Object binding is not configured." }, 503);
         }
 
-        const sku = body.mode === "prebuild_hs1" ? "hs1" : null;
-        if (sku === "hs1") {
-          const inventory = await inventoryRequest(env, "/check-stock");
-          if (!Number.isInteger(inventory.data.available) || inventory.data.available < 0) {
-            return jsonResponse({ error: "Could not verify HS1 inventory. Please try again." }, 503);
+        const sku = body.mode === "prebuild_hs1" ? "hs1"
+          : body.mode === "prebuild" ? "hs2_prebuild"
+          : !isPrebuild && body.sel?.board === "hs2" ? "hs2_prebuild"
+          : !isPrebuild && body.sel?.board === "sui" ? "sui"
+          : null;
+        if (sku) {
+          const inventory = await inventoryRequest(env, "/check-stock", { sku });
+          if (!inventory.response.ok || !Number.isInteger(inventory.data.available) || inventory.data.available < 0) {
+            return jsonResponse({ error: `Could not verify ${sku} inventory. Please try again.` }, 503);
           }
           if (inventory.data.available < 1) {
-            return jsonResponse({ error: "Out of stock: Hyper Strike." }, 409);
+            const productName = sku === "hs1" ? "Hyper Strike"
+              : sku === "hs2_prebuild" ? "Hyper Strike 2"
+              : "DS4 Sui";
+            return jsonResponse({ error: `Out of stock: ${productName}.` }, 409);
           }
         }
 
@@ -624,17 +651,18 @@ export default {
         }
         if (tracked.data.state === "captured") {
           let stockRemaining = tracked.data.stockRemaining;
-          if (tracked.data.sku === "hs1") {
-            const currentInventory = await inventoryRequest(env, "/check-stock");
-            if (!Number.isInteger(currentInventory.data.available) || currentInventory.data.available < 0) {
-              return jsonResponse({ error: "Could not verify HS1 inventory. Please contact support." }, 503);
+          if (hasInventorySku(tracked.data.sku)) {
+            const currentInventory = await inventoryRequest(env, "/check-stock", { sku: tracked.data.sku });
+            if (!currentInventory.response.ok || !Number.isInteger(currentInventory.data.available) || currentInventory.data.available < 0) {
+              return jsonResponse({ error: `Could not verify ${tracked.data.sku} inventory. Please contact support.` }, 503);
             }
             stockRemaining = currentInventory.data.available;
           }
           return jsonResponse({
             id: orderID,
             status: "COMPLETED",
-            inventoryStatus: tracked.data.sku === "hs1" ? "ALREADY_UPDATED" : "NOT_APPLICABLE",
+            inventoryStatus: hasInventorySku(tracked.data.sku) ? "ALREADY_UPDATED" : "NOT_APPLICABLE",
+            sku: tracked.data.sku,
             stockRemaining
           });
         }
@@ -643,8 +671,9 @@ export default {
             id: orderID,
             status: "COMPLETED",
             inventoryStatus: "OUT_OF_STOCK",
+            sku: tracked.data.sku,
             stockRemaining: 0,
-            error: "Payment was captured, but HS1 inventory ran out during checkout. A refund is required."
+            error: "Payment was captured, but inventory ran out during checkout. A refund is required."
           });
         }
 
@@ -670,7 +699,7 @@ export default {
 
         const status = capture.status || "UNKNOWN";
         if (status !== "COMPLETED") {
-          return jsonResponse({ id: capture.id, status, inventoryStatus: "NOT_UPDATED" });
+          return jsonResponse({ id: capture.id, status, inventoryStatus: "NOT_UPDATED", sku: tracked.data.sku });
         }
 
         const inventory = await inventoryRequest(env, "/commit-capture", { orderID });
@@ -679,6 +708,7 @@ export default {
             id: capture.id,
             status,
             inventoryStatus: "UPDATE_FAILED",
+            sku: tracked.data.sku,
             error: "Payment was captured, but the inventory counter could not be updated. Please contact support."
           });
         }
@@ -687,8 +717,9 @@ export default {
             id: capture.id,
             status,
             inventoryStatus: "OUT_OF_STOCK",
+            sku: inventory.data.sku || tracked.data.sku,
             stockRemaining: 0,
-            error: "Payment was captured, but HS1 inventory ran out during checkout. A refund is required."
+            error: "Payment was captured, but inventory ran out during checkout. A refund is required."
           });
         }
         if (inventory.data.state === "not_tracked") {
@@ -696,6 +727,7 @@ export default {
             id: capture.id,
             status,
             inventoryStatus: "UPDATE_FAILED",
+            sku: tracked.data.sku,
             error: "Payment was captured, but no inventory order record was found. Please contact support."
           });
         }
@@ -708,6 +740,7 @@ export default {
           id: capture.id,
           status,
           inventoryStatus,
+          sku: inventory.data.sku || tracked.data.sku,
           stockRemaining: inventory.data.stockRemaining
         });
       }
