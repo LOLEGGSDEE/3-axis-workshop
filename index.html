@@ -135,7 +135,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
           <path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/>
           <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/>
         </svg>
-        <span>7-Step Custom Build</span>
+        <span>Custom Controller</span>
       </div>
     </div>
   </div>
@@ -163,9 +163,9 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
 <div class="layout">
   <div>
     <div class="mode-switch" role="tablist" aria-label="Build mode">
-      <button class="mode-btn active" id="mode-custom" data-mode="custom" role="tab" aria-selected="true">7-Step Custom Build</button>
-      <button class="mode-btn" id="mode-prebuild" data-mode="prebuild" role="tab" aria-selected="false">Pre-built (HS2)</button>
-      <button class="mode-btn" id="mode-prebuild-hs1" data-mode="prebuild_hs1" role="tab" aria-selected="false">Pre-built (HS1)</button>
+      <button class="mode-btn" id="mode-prebuild-hs1" data-mode="prebuild_hs1" role="tab" aria-selected="false">Hyper Strike</button>
+      <button class="mode-btn" id="mode-prebuild" data-mode="prebuild" role="tab" aria-selected="false">Hyper Strike 2</button>
+      <button class="mode-btn active" id="mode-custom" data-mode="custom" role="tab" aria-selected="true">Custom Controller</button>
     </div>
     <div class="tabs" id="tabs" role="tablist" aria-label="Steps"></div>
     <div class="card" id="stage"></div>
@@ -369,14 +369,14 @@ const PREBUILD_COLORS = [
  {id:"orange",n:"Orange"}
 ];
 const PREBUILD_SPECS = [
- ["Board", "Hyper Strike 2 (HS2)"],
+ ["Board", "Hyper Strike 2"],
  ["Shell", "Soft Touch"],
  ["Face buttons & D-Pad", "Smart Switch"],
  ["Bumpers and triggers", "Smart Switch"],
 ];
 const isPrebuildMode = () => mode === "prebuild" || mode === "prebuild_hs1";
 const isHS1Prebuild = () => mode === "prebuild_hs1";
-const prebuildModelName = () => isHS1Prebuild() ? "Hyper Strike 1 (HS1)" : "Hyper Strike 2 (HS2)";
+const prebuildModelName = () => isHS1Prebuild() ? "Hyper Strike" : "Hyper Strike 2";
 const currentPrebuildPrice = () => isHS1Prebuild() ? PREBUILD_HS1_PRICE : PREBUILD_PRICE;
 const $ = s => document.querySelector(s);
 const EXCHANGE_RATES = {USD:1,CAD:1}; // prices are already in CAD
@@ -618,7 +618,7 @@ async function mountPayPal(){
       if (isHS1Prebuild()) {
         if (hs1InventoryState !== "ready" || !Number.isInteger(hs1Stock) || hs1Stock < 1) {
           toast(hs1InventoryState === "ready"
-            ? "DS4 HyperStrike 1 is out of stock."
+            ? "Hyper Strike is out of stock."
             : "Could not verify HS1 stock. Please refresh and try again.");
           throw new Error("HS1 inventory unavailable");
         }
