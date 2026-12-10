@@ -6,9 +6,10 @@
 //   PAYPAL_SECRET     (secret; never expose this in the browser)
 //   PAYPAL_ENV        optional: "sandbox" for testing; defaults to "live"
 //
-// Important: the catalog's stock: 0 entries are blocked server-side. A positive
-// stock value is only informational until a Durable Object/DB inventory counter
-// is added; this stateless Worker does not reserve or decrement stock.
+// Important: catalog entries with stock: 0 are blocked server-side. HS1 stock is
+// persisted in a Durable Object and decremented after PayPal capture completes.
+// This design does not reserve stock during checkout; simultaneous captures can
+// still require a manual refund if the final unit is sold.
 
 const CURRENCY = "CAD";
 
@@ -635,10 +636,15 @@ export default {
             error: "Payment was captured, but no inventory order record was found. Please contact support."
           });
         }
+        const inventoryStatus = inventory.data.state === "decremented"
+          ? "UPDATED"
+          : inventory.data.state === "already_captured"
+            ? "ALREADY_UPDATED"
+            : "NOT_APPLICABLE";
         return jsonResponse({
           id: capture.id,
           status,
-          inventoryStatus: inventory.data.state === "decremented" ? "UPDATED" : "NOT_APPLICABLE",
+          inventoryStatus,
           stockRemaining: inventory.data.stockRemaining
         });
       }
