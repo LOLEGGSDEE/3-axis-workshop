@@ -51,6 +51,7 @@ const baseInventorySku = sku => SALE_PRODUCT_BY_SKU.has(sku) ? "hs1" : sku;
 const hasInventorySku = sku => typeof sku === "string" && (
   Object.prototype.hasOwnProperty.call(INITIAL_STOCK, sku) || SALE_PRODUCT_BY_SKU.has(sku)
 );
+const rearButtonQty = sel => Number(String(sel?.pad || "n0").slice(1)) || 0;
 
 const CATALOG = [
   { id: "board", t: "Board", req: true, opts: [
@@ -163,24 +164,24 @@ const CATALOG = [
     { id: "n4", n: "Four", p: 40 },
     { id: "n6", n: "Six", p: 50 }
   ]},
-  { id: "padpos", t: "Rear Button Position", multi: true, show: s => !!s.pad && s.pad !== "n0", opts: [
+  { id: "padpos", t: "Rear Button Position", multi: true, show: s => rearButtonQty(s) > 0, opts: [
     { id: "p34", n: "Position (3+4)", p: 0 },
     { id: "p56", n: "Position (5+6)", p: 0 },
     { id: "p78", n: "Position (7+8)", p: 0 }
   ]},
-  ...[["p34", "3+4"], ["p56", "5+6"], ["p78", "7+8"]].flatMap(([pid, lab]) => [
-    { id: "padsw_" + pid, t: "Rear Button Switch (Position " + lab + ")", req: s => (s.padpos || []).includes(pid), show: s => (s.padpos || []).includes(pid), opts: [
-      { id: "b3f4050", n: "Light Click Tension (1.25N)", p: 0 },
-      { id: "b3f4055", n: "Firmer Click Tension (2.55N)", p: 0 }
-    ]},
-    { id: "padcap_" + pid, t: "Rear Button Cap (Position " + lab + ")", req: s => (s.padpos || []).includes(pid), show: s => (s.padpos || []).includes(pid), opts: [
+  { id: "pad_switch", t: "Rear Button Switch", req: s => rearButtonQty(s) > 0, show: s => rearButtonQty(s) > 0, opts: [
+    { id: "stock", n: "Stock", p: 0 },
+    { id: "default", n: "Default-Size Microswitch Upgrade", p: s => rearButtonQty(s) / 2 * 10 }
+  ]},
+  ...[["p34", "3+4"], ["p56", "5+6"], ["p78", "7+8"]].map(([pid, lab]) =>
+    ({ id: "padcap_" + pid, t: "Rear Button Cap (Position " + lab + ")", req: s => (s.padpos || []).includes(pid), show: s => (s.padpos || []).includes(pid), opts: [
       { id: "dotted", n: "Anti-Slip Dotted Button (8mm)", p: 0 },
       { id: "dsepaddle", n: "DSE-Style Paddle", p: 0 },
       { id: "extround", n: "EXT Textured Round Button", p: 0 },
       { id: "blade", n: "Blade Paddle", p: 0 },
       { id: "bean", n: "Anti-Slip Bean Button", p: 0 }
-    ]}
-  ])
+    ]})
+  )
 ];
 
 const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -257,7 +258,11 @@ function computeBuild(rawSel) {
       continue;
     }
     if (option.stock === 0) return { error: `Out of stock: ${option.n}` };
-    items.push(makePayPalItem(`${group.t}: ${option.n}`, option.p));
+    const price = typeof option.p === "function" ? option.p(sel) : option.p;
+    if (!Number.isFinite(price) || price < 0) {
+      return { error: `Invalid price for ${group.t}.` };
+    }
+    items.push(makePayPalItem(`${group.t}: ${option.n}`, price));
   }
 
   const totalCents = items.reduce((sum, item) => {
