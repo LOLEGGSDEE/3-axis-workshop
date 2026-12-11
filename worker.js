@@ -1,5 +1,5 @@
 // Cloudflare Worker: 3 Axis Controller checkout API
-// Server-side prices below are aligned with the attached index-optimized-fixed.html.
+// Server-side clearance pricing and stock handling for index-optimized-fixed-original-aligned.html.
 //
 // Set these secrets/variables in Cloudflare Workers > Settings > Variables and Secrets:
 //   PAYPAL_CLIENT_ID  (secret or plain variable; this is the PayPal app client ID)
@@ -16,8 +16,41 @@
 // still require a manual refund if the final unit is sold.
 
 const CURRENCY = "CAD";
+// HS1's existing shared stock counter remains at 2. Each one-off configuration
+// uses a virtual SKU backed by that same counter plus a permanent sold marker.
+// Keep hs2_prebuild as the shared Custom HS2 stock key and for historical orders.
 const INITIAL_STOCK = Object.freeze({ hs1: 2, hs2_prebuild: 10, sui: 10 });
-const hasInventorySku = sku => typeof sku === "string" && Object.prototype.hasOwnProperty.call(INITIAL_STOCK, sku);
+const SALE_PRICE = 360;
+const SALE_PRODUCTS = Object.freeze({
+  wattson: Object.freeze({
+    sku: "hs1_wattson",
+    name: "HyperStrike HS1 Clearance - BO5 Wattson Theme Shell",
+    specs: [
+      "HyperStrike mainboard",
+      "Full-size microswitches on face buttons, D-pad, bumpers and triggers",
+      "Small microswitches for Menu and touchpad click",
+      "Tactile switch for the PS button",
+      "HML ribbon",
+      "No rear buttons included"
+    ]
+  }),
+  wraith: Object.freeze({
+    sku: "hs1_wraith",
+    name: "HyperStrike HS1 Clearance - BO5 Wraith Theme Shell",
+    specs: [
+      "HyperStrike mainboard",
+      "Default-size microswitches on all buttons except PS: face buttons, D-pad, bumpers, triggers, Menu and touchpad click",
+      "Tactile switch for the PS button",
+      "HML ribbon",
+      "2 BBC anti-slip dotted round rear buttons"
+    ]
+  })
+});
+const SALE_PRODUCT_BY_SKU = new Map(Object.values(SALE_PRODUCTS).map(product => [product.sku, product]));
+const baseInventorySku = sku => SALE_PRODUCT_BY_SKU.has(sku) ? "hs1" : sku;
+const hasInventorySku = sku => typeof sku === "string" && (
+  Object.prototype.hasOwnProperty.call(INITIAL_STOCK, sku) || SALE_PRODUCT_BY_SKU.has(sku)
+);
 
 const CATALOG = [
   { id: "board", t: "Board", req: true, opts: [
@@ -150,26 +183,6 @@ const CATALOG = [
   ])
 ];
 
-const PREBUILD_PRICE = 330;
-const PREBUILD_HS1_PRICE = 290;
-const PREBUILD_COLORS = new Map([
-  ["black", "Black"],
-  ["white", "White"],
-  ["wine", "Wine Red"],
-  ["alpine", "Alpine Green"],
-  ["orange", "Orange"]
-]);
-const PREBUILD_STICKS = new Map([
-  ["stock", "Stock ALPS"],
-  ["js13pro", "JS13Pro+"],
-  ["ds13pro", "DS13Pro+"]
-]);
-const PREBUILD_CAPS = new Map([
-  ["stock", "PS5 Stock"],
-  ["lj", "Lead Joy Magic Cap 2.0"],
-  ["zd", "ZD Stick Cap"]
-]);
-
 const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
 
 function makePayPalItem(name, price) {
@@ -180,27 +193,19 @@ function makePayPalItem(name, price) {
   };
 }
 
-function computePrebuild(body) {
-  const color = PREBUILD_COLORS.get(body?.prebuildColor);
-  const stick = PREBUILD_STICKS.get(body?.prebuildStick);
-  const cap = PREBUILD_CAPS.get(body?.prebuildCap);
-  const isHS1 = body?.mode === "prebuild_hs1";
-  const modelName = isHS1 ? "Hyper Strike" : "Hyper Strike 2";
-  const price = isHS1 ? PREBUILD_HS1_PRICE : PREBUILD_PRICE;
-
-  if (!color) return { error: "Missing or invalid Soft Touch color." };
-  if (!stick) return { error: "Missing or invalid Joystick module." };
-  if (!cap) return { error: "Missing or invalid Stick caps." };
-
-  const total = price.toFixed(2);
+function computeClearanceSale(variantID) {
+  const product = SALE_PRODUCTS[variantID];
+  if (!product) return { error: "Missing or invalid HS1 clearance configuration." };
   const items = [
-    makePayPalItem(`${modelName} Pre-built (Soft Touch, Smart Switch)`, price),
-    makePayPalItem(`Soft Touch color: ${color}`, 0),
-    makePayPalItem(`Joystick module: ${stick}`, 0),
-    makePayPalItem(`Stick caps: ${cap}`, 0)
+    makePayPalItem(product.name, SALE_PRICE),
+    ...product.specs.map(spec => makePayPalItem(`Included: ${spec}`, 0))
   ];
-
-  return { items, total };
+  return {
+    items,
+    total: SALE_PRICE.toFixed(2),
+    sku: product.sku,
+    description: product.name
+  };
 }
 
 function computeBuild(rawSel) {
@@ -384,19 +389,26 @@ export class InventoryDO {
       if (!hasInventorySku(sku)) {
         return jsonResponse({ error: "Invalid inventory SKU." }, 400);
       }
-      const stockKey = `stock:${sku}`;
-      const available = await this.ctx.storage.transaction(async tx => {
+      const baseSku = baseInventorySku(sku);
+      const stockKey = `stock:${baseSku}`;
+      const result = await this.ctx.storage.transaction(async tx => {
         let stock = await tx.get(stockKey);
         if (stock === undefined) {
-          stock = INITIAL_STOCK[sku];
+          stock = INITIAL_STOCK[baseSku];
           await tx.put(stockKey, stock);
         }
-        return stock;
+        const isVariant = SALE_PRODUCT_BY_SKU.has(sku);
+        const sold = isVariant ? await tx.get(`sold:${sku}`) : false;
+        return {
+          available: isVariant ? (stock > 0 && !sold ? 1 : 0) : stock,
+          totalAvailable: stock
+        };
       });
-      if (!Number.isInteger(available) || available < 0) {
-        return jsonResponse({ error: `Stored ${sku} inventory value is invalid.` }, 500);
+      if (!Number.isInteger(result.available) || result.available < 0 ||
+          !Number.isInteger(result.totalAvailable) || result.totalAvailable < 0) {
+        return jsonResponse({ error: `Stored ${baseSku} inventory value is invalid.` }, 500);
       }
-      return jsonResponse({ sku, available });
+      return jsonResponse({ sku, ...result });
     }
 
     if (url.pathname === "/admin/restore-test-stock") {
@@ -452,16 +464,25 @@ export class InventoryDO {
         const key = `order:${orderID}`;
         const record = await tx.get(key);
         if (!record) return { state: "not_tracked" };
+        if (record.sku !== null && !hasInventorySku(record.sku)) {
+          throw new Error("Stored inventory SKU is invalid.");
+        }
+        const isVariant = record.sku !== null && SALE_PRODUCT_BY_SKU.has(record.sku);
+        const baseSku = record.sku === null ? null : baseInventorySku(record.sku);
+        const stockKey = baseSku === null ? null : `stock:${baseSku}`;
         if (record.state === "captured") {
-          const currentStock = hasInventorySku(record.sku)
-            ? await tx.get(`stock:${record.sku}`)
-            : undefined;
+          const totalStock = stockKey ? await tx.get(stockKey) : undefined;
+          const variantSold = isVariant ? await tx.get(`sold:${record.sku}`) : false;
+          const stockRemaining = isVariant
+            ? (variantSold || totalStock === 0 ? 0 : 1)
+            : totalStock;
           return {
             state: "already_captured",
             sku: record.sku,
-            stockRemaining: Number.isInteger(currentStock) && currentStock >= 0
-              ? currentStock
-              : record.stockRemaining
+            stockRemaining: Number.isInteger(stockRemaining) && stockRemaining >= 0
+              ? stockRemaining
+              : record.stockRemaining,
+            totalStockRemaining: totalStock
           };
         }
         if (record.state === "out_of_stock_after_capture") {
@@ -471,33 +492,43 @@ export class InventoryDO {
           await tx.put(key, { ...record, state: "captured", capturedAt: Date.now() });
           return { state: "no_stock_item", sku: null };
         }
-        if (!hasInventorySku(record.sku)) {
-          throw new Error("Stored inventory SKU is invalid.");
-        }
 
-        const stockKey = `stock:${record.sku}`;
         let stock = await tx.get(stockKey);
         if (stock === undefined) {
-          stock = INITIAL_STOCK[record.sku];
+          stock = INITIAL_STOCK[baseSku];
           await tx.put(stockKey, stock);
         }
         if (!Number.isInteger(stock) || stock < 0) {
-          throw new Error(`Stored ${record.sku} inventory value is invalid.`);
+          throw new Error(`Stored ${baseSku} inventory value is invalid.`);
+        }
+        if (isVariant && await tx.get(`sold:${record.sku}`)) {
+          await tx.put(key, { ...record, state: "out_of_stock_after_capture", capturedAt: Date.now() });
+          return { state: "out_of_stock", sku: record.sku, stockRemaining: 0, totalStockRemaining: stock };
         }
         if (stock === 0) {
           await tx.put(key, { ...record, state: "out_of_stock_after_capture", capturedAt: Date.now() });
-          return { state: "out_of_stock", sku: record.sku, stockRemaining: 0 };
+          return { state: "out_of_stock", sku: record.sku, stockRemaining: 0, totalStockRemaining: 0 };
         }
 
         const remaining = stock - 1;
         await tx.put(stockKey, remaining);
+        if (isVariant) {
+          await tx.put(`sold:${record.sku}`, { orderID, soldAt: Date.now() });
+        }
+        const variantStockRemaining = isVariant ? 0 : remaining;
         await tx.put(key, {
           ...record,
           state: "captured",
-          stockRemaining: remaining,
+          stockRemaining: variantStockRemaining,
+          totalStockRemaining: remaining,
           capturedAt: Date.now()
         });
-        return { state: "decremented", sku: record.sku, stockRemaining: remaining };
+        return {
+          state: "decremented",
+          sku: record.sku,
+          stockRemaining: variantStockRemaining,
+          totalStockRemaining: remaining
+        };
       });
       return jsonResponse(result);
     }
@@ -531,7 +562,8 @@ export default {
     if (request.method === "GET" && url.pathname === "/inventory") {
       try {
         const stock = {};
-        for (const sku of Object.keys(INITIAL_STOCK)) {
+        const skus = [...Object.keys(INITIAL_STOCK), ...SALE_PRODUCT_BY_SKU.keys()];
+        for (const sku of skus) {
           const result = await inventoryRequest(env, "/check-stock", { sku });
           if (!result.response.ok || !Number.isInteger(result.data.available) || result.data.available < 0) {
             return jsonResponse({ error: result.data.error || `Inventory lookup failed for ${sku}.` }, 500);
@@ -563,20 +595,19 @@ export default {
 
     try {
       if (url.pathname === "/create-order") {
-        if (body.mode !== undefined && !["custom", "prebuild", "prebuild_hs1"].includes(body.mode)) {
+        if (body.mode !== undefined && !["custom", "sales"].includes(body.mode)) {
           return jsonResponse({ error: "Invalid order mode." }, 400);
         }
-        const isPrebuild = body.mode === "prebuild" || body.mode === "prebuild_hs1";
-        const build = isPrebuild ? computePrebuild(body) : computeBuild(body.sel);
+        const isSale = body.mode === "sales";
+        const build = isSale ? computeClearanceSale(body.saleVariant) : computeBuild(body.sel);
         if (build.error) return jsonResponse({ error: build.error }, 400);
         if (!env.INVENTORY) {
           return jsonResponse({ error: "The INVENTORY Durable Object binding is not configured." }, 503);
         }
 
-        const sku = body.mode === "prebuild_hs1" ? "hs1"
-          : body.mode === "prebuild" ? "hs2_prebuild"
-          : !isPrebuild && body.sel?.board === "hs2" ? "hs2_prebuild"
-          : !isPrebuild && body.sel?.board === "sui" ? "sui"
+        const sku = isSale ? build.sku
+          : body.sel?.board === "hs2" ? "hs2_prebuild"
+          : body.sel?.board === "sui" ? "sui"
           : null;
         if (sku) {
           const inventory = await inventoryRequest(env, "/check-stock", { sku });
@@ -584,19 +615,16 @@ export default {
             return jsonResponse({ error: `Could not verify ${sku} inventory. Please try again.` }, 503);
           }
           if (inventory.data.available < 1) {
-            const productName = sku === "hs1" ? "Hyper Strike"
-              : sku === "hs2_prebuild" ? "Hyper Strike 2"
-              : "DS4 Sui";
+            const productName = SALE_PRODUCT_BY_SKU.get(sku)?.name
+              || (sku === "hs2_prebuild" ? "Hyper Strike 2" : "DS4 Sui");
             return jsonResponse({ error: `Out of stock: ${productName}.` }, 409);
           }
         }
 
         const { base, token } = await getPayPalAccessToken(env);
-        const description = body.mode === "prebuild_hs1"
-          ? "3axiscontroller Hyper Strike Pre-built"
-          : isPrebuild
-            ? "3axiscontroller Hyper Strike 2 Pre-built"
-            : "3axiscontroller Custom Controller build";
+        const description = isSale
+          ? `3axiscontroller ${build.description}`
+          : "3axiscontroller Custom Controller build";
         const response = await fetch(`${base}/v2/checkout/orders`, {
           method: "POST",
           headers: {
