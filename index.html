@@ -19,6 +19,9 @@ h1{font-size:clamp(28px,4.5vw,44px);margin:0 0 10px;font-weight:900;letter-spaci
 header p{margin:0;color:#b9c3d8;max-width:60ch;font-size:15px}
 .hero-mark{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#d7e2ff;font-size:12px;font-weight:700;letter-spacing:.04em;backdrop-filter:blur(6px)}
 .hero-mark svg{width:22px;height:22px;color:#7aa2ff;flex-shrink:0}
+body.custom-mode .hero{background:linear-gradient(135deg,#101923 0%,#142b35 58%,#174452 100%)}
+body.custom-mode .hero::before{background:radial-gradient(circle at 88% 18%,rgba(45,212,191,.34),transparent 45%),radial-gradient(circle at 14% 92%,rgba(56,189,248,.20),transparent 42%)}
+body.custom-mode .hero-mark svg{color:#5eead4}
 .layout{max-width:1200px;margin:0 auto;padding:16px 20px 24px;display:grid;grid-template-columns:1fr 340px;gap:22px;align-items:start}
 .mode-switch{display:inline-flex;flex-wrap:wrap;gap:8px;padding:5px;background:#131823;border:1px solid var(--line);border-radius:14px;margin-bottom:14px}
 .mode-btn{border:0;border-radius:10px;padding:9px 16px;font-weight:700;font-size:14px;background:transparent;color:var(--muted);transition:background .15s ease,color .15s ease,transform .12s ease}
@@ -151,16 +154,16 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
   <div class="hero">
     <div class="hero-inner">
       <div>
-        <div class="badge"><span class="badge-dot" aria-hidden="true"></span>VectorForge · Clearance Sale · Final Two HS1 Builds</div>
-        <h1>Sales</h1>
-        <p>Two final HyperStrike HS1 controllers—one Wattson and one Wraith—at CA$360 each. Choose a clearance build or continue to Custom Controller below. Shipping is billed separately.</p>
+        <div class="badge"><span class="badge-dot" aria-hidden="true"></span><span id="hero-badge-text">VectorForge · Clearance Sale · Final Two HS1 Builds</span></div>
+        <h1 id="hero-title">Sales</h1>
+        <p id="hero-description">Two final HyperStrike HS1 controllers—one Wattson and one Wraith—at CA$360 each. Choose a clearance build or continue to Custom Controller below. Shipping is billed separately.</p>
       </div>
       <div class="hero-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/>
           <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/>
         </svg>
-        <span>CA$360 Each</span>
+        <span id="hero-highlight">CA$360 Each</span>
       </div>
     </div>
   </div>
@@ -224,6 +227,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
   <details><summary>Contact Us</summary><p><a href="mailto:vectorforgecontroller@gmail.com">vectorforgecontroller@gmail.com</a></p></details>
 </section>
 <footer>Copyright &copy; 2026 VectorForge. All rights reserved.</footer>
+
 <script>
 const SHOP = { name:"VectorForge", email:"vectorforgecontroller@gmail.com", contact:"vectorforgecontroller@gmail.com" };  // CAD; shipping is billed separately after the build, not at checkout
 
@@ -385,7 +389,7 @@ const SALE_VARIANTS = [
   ]},
   { id:"wraith", sku:"hs1_wraith", shell:"BO5 Wraith Theme Shell", theme:"wraith", specs:[
     "HyperStrike Mainboard",
-    "Default-Size Switches on Face Buttons, D-Pad, Bumpers, Triggers, Share&Option and Touchpad",
+    "Default-Size Switches on Face Buttons, D-Pad, Bumpers, Triggers, Share&Option, Touchpad and Rear Buttons",
     "Tactile Switch for the PS Button",
     "HML FPC",
     "2 BBC Anti-Slip Dotted Round Rear Buttons"
@@ -485,8 +489,31 @@ function renderSales(){
     <p class="note">Shipping is billed separately after the build is finished. Confirm the listed configuration before ordering.</p>`;
 }
 
+function updateHero(){
+  const copy = mode==="sales" ? {
+    badge:"VectorForge · Clearance Sale · Final Two HS1 Builds",
+    title:"Sales",
+    description:"Two final HyperStrike HS1 controllers—one Wattson and one Wraith—at CA$360 each. Choose a clearance build or continue to Custom Controller below. Shipping is billed separately.",
+    highlight:"CA$360 Each",
+    pageTitle:"Sales | VectorForge"
+  } : {
+    badge:"VectorForge · Custom Controller Builds",
+    title:"Build Your Controller",
+    description:"Customize your controller with your choice of components, switches, sticks, and rear-button options. Your estimated total updates as you build; shipping is billed separately after completion.",
+    highlight:"Made to Order",
+    pageTitle:"Custom Controller | VectorForge"
+  };
+  $("#hero-badge-text").textContent=copy.badge;
+  $("#hero-title").textContent=copy.title;
+  $("#hero-description").textContent=copy.description;
+  $("#hero-highlight").textContent=copy.highlight;
+  document.title=copy.pageTitle;
+  document.body.classList.toggle("sales-mode",mode==="sales");
+  document.body.classList.toggle("custom-mode",mode==="custom");
+}
+
 function renderStage(){
-  document.body.classList.toggle("sales-mode", mode==="sales");
+  updateHero();
   if(mode==="sales"){ renderSales(); return; }
   $("#tabs").style.display = "";
   const s = STEPS[cur];
