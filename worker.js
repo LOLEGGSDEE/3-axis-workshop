@@ -26,23 +26,23 @@ const SALE_PRODUCTS = Object.freeze({
     sku: "hs1_wattson",
     name: "HyperStrike HS1 Clearance - BO5 Wattson Theme Shell",
     specs: [
-      "HyperStrike mainboard",
-      "Full-size microswitches on face buttons, D-pad, bumpers and triggers",
-      "Small microswitches for Menu and touchpad click",
-      "Tactile switch for the PS button",
-      "HML ribbon",
-      "No rear buttons included"
+      "HyperStrike Mainboard",
+      "Full-Size Microswitches on Face Buttons, D-Pad, Bumpers and Triggers",
+      "Default-Size Switches on Share&Option and Touchpad Click",
+      "Tactile Switch for the PS Button",
+      "HML FPC",
+      "No Rear Buttons Included"
     ]
   }),
   wraith: Object.freeze({
     sku: "hs1_wraith",
     name: "HyperStrike HS1 Clearance - BO5 Wraith Theme Shell",
     specs: [
-      "HyperStrike mainboard",
-      "Default-size microswitches on all buttons except PS: face buttons, D-pad, bumpers, triggers, Menu and touchpad click",
-      "Tactile switch for the PS button",
-      "HML ribbon",
-      "2 BBC anti-slip dotted round rear buttons"
+      "HyperStrike Mainboard",
+      "Default-Size Switches on Face Buttons, D-Pad, Bumpers, Triggers, Share&Option and Touchpad",
+      "Tactile Switch for the PS Button",
+      "HML FPC",
+      "2 BBC Anti-Slip Dotted Round Rear Buttons"
     ]
   })
 });
