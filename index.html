@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>3 Axis Controller</title>
+<title>Sales | 3 Axis Controller</title>
 <style>
 :root{--bg:#0b0e14;--panel:#131823;--ink:#eef2f9;--muted:#9aa6bd;--line:#262e40;--accent:#4c74ff;--accent2:#7c4dff;--ok:#27c07d;
 --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
@@ -24,6 +24,26 @@ header p{margin:0;color:#b9c3d8;max-width:60ch;font-size:15px}
 .mode-btn{border:0;border-radius:10px;padding:9px 16px;font-weight:700;font-size:14px;background:transparent;color:var(--muted);transition:background .15s ease,color .15s ease,transform .12s ease}
 .mode-btn:hover{color:var(--ink)}
 .mode-btn.active{background:linear-gradient(135deg,#4c74ff,#2f5bff);color:#fff;box-shadow:0 6px 14px rgba(47,91,255,.32)}
+.clearance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}
+.clearance-card{min-width:0;background:#171e2d;border:1px solid #303a50;border-radius:16px;padding:14px;color:var(--ink);display:flex;flex-direction:column;gap:12px;transition:border-color .15s ease,box-shadow .15s ease,transform .12s ease}
+.clearance-card:hover{border-color:#7387bb;transform:translateY(-2px)}
+.clearance-card.selected{border-color:var(--accent);box-shadow:0 0 0 3px rgba(76,116,255,.22)}
+.clearance-card.sold{opacity:.68}
+.clearance-art{min-height:112px;border-radius:12px;padding:14px;display:flex;flex-direction:column;justify-content:flex-end;color:#10131b}
+.clearance-art.wattson{background:linear-gradient(135deg,#77dfe3 0%,#e9f5ff 48%,#718bd4 100%)}
+.clearance-art.wraith{background:linear-gradient(135deg,#171923 0%,#553779 56%,#bca6dc 100%);color:#fff}
+.clearance-art small{font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:900}
+.clearance-art strong{font-size:20px;line-height:1.1}
+.clearance-card h3{margin:0;font-size:17px;line-height:1.25}
+.clearance-card ul{margin:0;padding-left:18px;color:var(--muted);font-size:12px;line-height:1.5}
+.clearance-card li+li{margin-top:4px}
+.clearance-footer{display:flex;justify-content:space-between;align-items:end;gap:10px;margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
+.clearance-price{font-size:21px;font-weight:900;color:#fff}
+.clearance-stock{font-size:12px;font-weight:800;color:#c2d1ff;text-align:right}
+.clearance-select{width:100%;margin-top:2px}
+.clearance-select:disabled{opacity:.55;cursor:not-allowed}
+body.sales-mode .highlights{display:none}
+@media(max-width:700px){.clearance-grid{grid-template-columns:1fr}}
 .inc-card{background:#161c29;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:6px}
 .inc-card h3{margin:0 0 10px;font-size:16px;font-weight:800;color:var(--ink)}
 .inc-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
@@ -126,16 +146,16 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
   <div class="hero">
     <div class="hero-inner">
       <div>
-        <div class="badge"><span class="badge-dot" aria-hidden="true"></span>Pro Edition · DualShock 4 Customizer</div>
-        <h1>3 Axis Controller</h1>
-        <p>Customizing builds for the PS4 DualShock 4. Pick your parts step by step. Your build and total price update on the right. We ship worldwide.</p>
+        <div class="badge"><span class="badge-dot" aria-hidden="true"></span>Clearance Sale · Final Two HS1 Builds</div>
+        <h1>Sales</h1>
+        <p>Two final HyperStrike HS1 controllers—one Wattson and one Wraith—at CA$360 each. Choose a clearance build or continue to Custom Controller below. Shipping is billed separately.</p>
       </div>
       <div class="hero-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/>
           <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/>
         </svg>
-        <span>Custom Controller</span>
+        <span>CA$360 Each</span>
       </div>
     </div>
   </div>
@@ -163,9 +183,8 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
 <div class="layout">
   <div>
     <div class="mode-switch" role="tablist" aria-label="Build mode">
-      <button class="mode-btn" id="mode-prebuild-hs1" data-mode="prebuild_hs1" role="tab" aria-selected="false">Hyper Strike</button>
-      <button class="mode-btn" id="mode-prebuild" data-mode="prebuild" role="tab" aria-selected="false">Hyper Strike 2</button>
-      <button class="mode-btn active" id="mode-custom" data-mode="custom" role="tab" aria-selected="true">Custom Controller</button>
+      <button class="mode-btn active" id="mode-sales" data-mode="sales" role="tab" aria-selected="true">Sales</button>
+      <button class="mode-btn" id="mode-custom" data-mode="custom" role="tab" aria-selected="false">Custom Controller</button>
     </div>
     <div class="tabs" id="tabs" role="tablist" aria-label="Steps"></div>
     <div class="card" id="stage"></div>
@@ -341,45 +360,40 @@ const STEPS = [
 
 const sel = {};
 let cur = 0;
-let mode = "custom";
+let mode = "sales";
+let saleVariant = "";
 // Tracked products remain unavailable until the server returns verified inventory counts.
 let inventoryState = "loading";
 let hs1Stock = null;
+let wattsonStock = null;
+let wraithStock = null;
 let hs2PrebuildStock = null;
 let suiStock = null;
-let prebuildColor = "";
-let prebuildStick = "";
-let prebuildCap = "";
-const PREBUILD_PRICE = 330;
-const PREBUILD_HS1_PRICE = 290;
-const PREBUILD_CAPS = [
- {id:"stock",n:"PS5 Stock"},
- {id:"lj",n:"Lead Joy Magic Cap 2.0"},
- {id:"zd",n:"ZD Stick Cap"}
+const CLEARANCE_PRICE = 360;
+const SALE_VARIANTS = [
+  { id:"wattson", sku:"hs1_wattson", shell:"BO5 Wattson Theme Shell", theme:"wattson", specs:[
+    "HyperStrike mainboard",
+    "Full-size microswitches on face buttons, D-pad, bumpers and triggers",
+    "Small microswitches for Menu and touchpad click",
+    "Tactile switch for the PS button",
+    "HML ribbon",
+    "No rear buttons included"
+  ]},
+  { id:"wraith", sku:"hs1_wraith", shell:"BO5 Wraith Theme Shell", theme:"wraith", specs:[
+    "HyperStrike mainboard",
+    "Default-size microswitches on all buttons except PS: face buttons, D-pad, bumpers, triggers, Menu and touchpad click",
+    "Tactile switch for the PS button",
+    "HML ribbon",
+    "2 BBC anti-slip dotted round rear buttons"
+  ]}
 ];
-const PREBUILD_STICKS = [
- {id:"stock",n:"Stock ALPS"},
- {id:"js13pro",n:"JS13Pro+"},
- {id:"ds13pro",n:"DS13Pro+"}
-];
-const PREBUILD_COLORS = [
- {id:"black",n:"Black"},
- {id:"white",n:"White"},
- {id:"wine",n:"Wine Red"},
- {id:"alpine",n:"Alpine Green"},
- {id:"orange",n:"Orange"}
-];
-const PREBUILD_SPECS = [
- ["Board", "Hyper Strike 2"],
- ["Shell", "Soft Touch"],
- ["Face buttons & D-Pad", "Smart Switch"],
- ["Bumpers and triggers", "Smart Switch"],
-];
-const isPrebuildMode = () => mode === "prebuild" || mode === "prebuild_hs1";
-const isHS1Prebuild = () => mode === "prebuild_hs1";
-const prebuildModelName = () => isHS1Prebuild() ? "Hyper Strike" : "Hyper Strike 2";
-const currentPrebuildPrice = () => isHS1Prebuild() ? PREBUILD_HS1_PRICE : PREBUILD_PRICE;
-const inventoryStock = sku => ({hs1:hs1Stock,hs2_prebuild:hs2PrebuildStock,sui:suiStock})[sku];
+const inventoryStock = sku => ({
+  hs1:hs1Stock,
+  hs1_wattson:wattsonStock,
+  hs1_wraith:wraithStock,
+  hs2_prebuild:hs2PrebuildStock,
+  sui:suiStock
+})[sku];
 const hasInventoryStock = sku => inventoryState==="ready" && Number.isInteger(inventoryStock(sku)) && inventoryStock(sku)>0;
 const inventoryStatusText = sku => {
   if(inventoryState==="loading") return "Checking stock…";
@@ -387,11 +401,13 @@ const inventoryStatusText = sku => {
   const count = inventoryStock(sku);
   if(!Number.isInteger(count) || count<0) return "Stock status unavailable; checkout is disabled.";
   if(count===0) return "Out of stock";
-  return sku==="hs1" ? `Only ${count} left` : `${count} Stock Left`;
+  return sku==="hs1" || sku==="hs1_wattson" || sku==="hs1_wraith" ? `Only ${count} left` : `${count} Stock Left`;
 };
 const setInventoryStock = (sku,count) => {
   if(!Number.isInteger(count) || count<0) return false;
   if(sku==="hs1") hs1Stock=count;
+  else if(sku==="hs1_wattson") wattsonStock=count;
+  else if(sku==="hs1_wraith") wraithStock=count;
   else if(sku==="hs2_prebuild") hs2PrebuildStock=count;
   else if(sku==="sui") suiStock=count;
   else return false;
@@ -426,40 +442,33 @@ const isReq = g => typeof g.req==="function" ? g.req(ctx()) : g.req;
 const descOf = o => typeof o.d==="function" ? o.d(ctx()) : o.d;
 function stepDone(i){ return STEPS[i].g.filter(visible).every(g=>(!isReq(g)||sel[g.id])&&(g.id!=="padpos"||picked(g).length===rearQty(ctx())/2)); }
 
-function renderPrebuild(){
-  const modelName = prebuildModelName();
-  const price = currentPrebuildPrice();
-  const colorBtns = PREBUILD_COLORS.map(c=>{
-    const on = prebuildColor===c.id;
-    return `<div><button class="opt" aria-pressed="${on}" data-pb-color="${c.id}"><span class="n"><span>${c.n}</span><span class="p">Free</span></span></button></div>`;
+function renderSales(){
+  const cards = SALE_VARIANTS.map(v=>{
+    const selected = saleVariant===v.id;
+    const count = inventoryStock(v.sku);
+    const available = hasInventoryStock(v.sku);
+    const sold = inventoryState==="ready" && Number.isInteger(count) && count===0;
+    const specs = v.specs.map(item=>`<li>${item}</li>`).join("");
+    const stockLabel = inventoryStatusText(v.sku);
+    const buttonLabel = sold ? "Sold Out" : selected ? "Selected" : "Select this build";
+    return `<article class="clearance-card${selected?" selected":""}${sold?" sold":""}" aria-label="${v.shell} clearance configuration">
+      <div class="clearance-art ${v.theme}"><small>Clearance · Final HS1 unit</small><strong>${v.id==="wattson"?"Wattson":"Wraith"}</strong></div>
+      <h3>${v.shell}</h3>
+      <ul>${specs}</ul>
+      <div class="clearance-footer"><span><span class="clearance-price">${fmt(CLEARANCE_PRICE)}</span><br><span class="note">Each · CAD</span></span><span class="clearance-stock" role="status">${stockLabel}</span></div>
+      <button type="button" class="btn pri clearance-select" data-sale-variant="${v.id}" aria-pressed="${selected}" ${!available?"disabled aria-disabled=\"true\"":""}>${buttonLabel}</button>
+    </article>`;
   }).join("");
-  const stickBtns = PREBUILD_STICKS.map(s=>{
-    const on = prebuildStick===s.id;
-    return `<div><button class="opt" aria-pressed="${on}" data-pb-stick="${s.id}"><span class="n"><span>${s.n}</span><span class="p">Free</span></span></button></div>`;
-  }).join("");
-  const capBtns = PREBUILD_CAPS.map(c=>{
-    const on = prebuildCap===c.id;
-    return `<div><button class="opt" aria-pressed="${on}" data-pb-cap="${c.id}"><span class="n"><span>${c.n}</span><span class="p">Free</span></span></button></div>`;
-  }).join("");
-  const specRows = PREBUILD_SPECS.map(([k,v])=>{
-    const baseValue = k==="Board" ? modelName : v;
-    const val = (k==="Shell" && prebuildColor) ? `${baseValue} (${PREBUILD_COLORS.find(x=>x.id===prebuildColor).n})` : baseValue;
-    return `<div class="inc-row"><span>${k}</span><span>${val}</span></div>`;
-  }).join("");
-  const stockSku = isHS1Prebuild() ? "hs1" : "hs2_prebuild";
-  const stockStatus = `<p class="note" role="status">${inventoryStatusText(stockSku)}</p>`;
   $("#tabs").style.display = "none";
-  $("#stage").innerHTML = `<h2>${modelName} Pre-built</h2>
-    <p class="sub">Ready-to-build ${modelName} with Soft Touch shell (${fmt(price)}). Choose your shell color, joystick module, and stick caps below.</p>
-    ${stockStatus}
-    <fieldset><legend>Soft Touch color<span class="tag">Required</span></legend><div class="grid row">${colorBtns}</div></fieldset>
-    <fieldset><legend>Joystick module<span class="tag">Required</span></legend><div class="grid row">${stickBtns}</div></fieldset>
-    <fieldset><legend>Stick caps<span class="tag">Required</span></legend><div class="grid row">${capBtns}</div></fieldset>
-    <div class="inc-card"><h3>Included in this pre-built</h3>${specRows}</div>`;
+  $("#stage").innerHTML = `<h2>Sales</h2>
+    <p class="sub"><strong>Clearance sale:</strong> the final two HyperStrike HS1 builds—one Wattson and one Wraith. CA$360 each. Select one build to add it to your order summary.</p>
+    <div class="clearance-grid">${cards}</div>
+    <p class="note">Shipping is billed separately after the build is finished. Confirm the listed configuration before ordering.</p>`;
 }
 
 function renderStage(){
-  if(isPrebuildMode()){ renderPrebuild(); return; }
+  document.body.classList.toggle("sales-mode", mode==="sales");
+  if(mode==="sales"){ renderSales(); return; }
   $("#tabs").style.display = "";
   const s = STEPS[cur];
   let h = `<h2>Step ${cur+1} of ${STEPS.length}: ${s.t}</h2><p class="sub">${s.s}</p>`;
@@ -512,25 +521,22 @@ function lines(){
 }
 
 function renderSummary(){
-  if(isPrebuildMode()){
-    const modelName = prebuildModelName();
-    const price = currentPrebuildPrice();
-    const colorObj = PREBUILD_COLORS.find(x=>x.id===prebuildColor);
-    const stickObj = PREBUILD_STICKS.find(x=>x.id===prebuildStick);
-    const capObj = PREBUILD_CAPS.find(x=>x.id===prebuildCap);
+  if(mode==="sales"){
+    const variant = SALE_VARIANTS.find(x=>x.id===saleVariant);
+    if(!variant){
+      $("#count").textContent = "(Clearance Sale)";
+      $("#list").innerHTML = `<li class="empty">Select one of the two final HyperStrike builds.</li>`;
+      $("#total").textContent = fmt(0);
+      return {L:[],total:0};
+    }
     const items = [
-      `<li><span>Board: ${modelName}</span><span>Included</span></li>`,
-      `<li><span>Shell: Soft Touch</span><span>Included</span></li>`,
-      colorObj ? `<li><span>Soft Touch color: ${colorObj.n}</span><span>Free</span></li>` : `<li class="empty">Select a Soft Touch color.</li>`,
-      stickObj ? `<li><span>Joystick module: ${stickObj.n}</span><span>Free</span></li>` : `<li class="empty">Select a Joystick module.</li>`,
-      capObj ? `<li><span>Stick caps: ${capObj.n}</span><span>Free</span></li>` : `<li class="empty">Select Stick caps.</li>`,
-      `<li><span>Face buttons & D-Pad: Smart Switch</span><span>Included</span></li>`,
-      `<li><span>Bumpers and triggers: Smart Switch</span><span>Included</span></li>`
+      `<li><span>${variant.shell}</span><span>${fmt(CLEARANCE_PRICE)}</span></li>`,
+      ...variant.specs.map(spec=>`<li><span>${spec}</span><span>Included</span></li>`)
     ];
-    $("#count").textContent = "(Pre-built)";
+    $("#count").textContent = "(Final HS1 build)";
     $("#list").innerHTML = items.join("");
-    $("#total").textContent = fmt(price);
-    return {L:[{g:mode,o:prebuildColor||"none",label:`${modelName} Pre-built`,p:price}],total:price};
+    $("#total").textContent = fmt(CLEARANCE_PRICE);
+    return {L:[{g:"clearance_sale",o:variant.id,label:`Hyper Strike HS1 — ${variant.shell}`,p:CLEARANCE_PRICE}],total:CLEARANCE_PRICE};
   }
   const L = lines(), total = L.reduce((a,b)=>a+b.p,0);
   $("#count").textContent = L.length ? `(${L.length} items)` : "";
@@ -546,16 +552,19 @@ document.addEventListener("click",e=>{
   const d = t.dataset;
   if(d.mode){
     mode = d.mode;
-    [["#mode-custom","custom"],["#mode-prebuild","prebuild"],["#mode-prebuild-hs1","prebuild_hs1"]].forEach(([selector,value])=>{
+    [["#mode-custom","custom"],["#mode-sales","sales"]].forEach(([selector,value])=>{
       const button = $(selector);
       button.classList.toggle("active", mode===value);
       button.setAttribute("aria-selected", String(mode===value));
     });
     render(); return;
   }
-  if(d.pbColor){ prebuildColor = d.pbColor; render(); return; }
-  if(d.pbStick){ prebuildStick = d.pbStick; render(); return; }
-  if(d.pbCap){ prebuildCap = d.pbCap; render(); return; }
+  if(d.saleVariant){
+    const variant=SALE_VARIANTS.find(x=>x.id===d.saleVariant);
+    if(!variant || !hasInventoryStock(variant.sku)) return;
+    saleVariant=variant.id;
+    render(); return;
+  }
   if(d.s!==undefined){ cur=+d.s; renderStage(); return; }
   if(d.rm){ const [g,o]=d.rm.split("|"); const gr=GROUPS.find(x=>x.id===g);
     if(gr.multi) sel[g]=sel[g].filter(x=>x!==o); else delete sel[g]; render(); return; }
@@ -584,20 +593,20 @@ const WORKER_URL = "https://3axispaypalcheckout.three-axis-checkout.workers.dev"
 
 async function refreshInventory(){
   inventoryState = "loading";
-  hs1Stock = hs2PrebuildStock = suiStock = null;
+  hs1Stock = wattsonStock = wraithStock = hs2PrebuildStock = suiStock = null;
   render();
   try {
     const res = await fetch(`${WORKER_URL}/inventory`, { cache: "no-store" });
     if (!res.ok) throw new Error(`Inventory endpoint returned HTTP ${res.status}.`);
     const data = await res.json();
-    const counts = [data.hs1, data.hs2_prebuild, data.sui];
+    const counts = [data.hs1, data.hs1_wattson, data.hs1_wraith, data.hs2_prebuild, data.sui];
     if (counts.some(count => !Number.isInteger(count) || count < 0)) {
       throw new Error("Inventory response did not contain valid stock counts.");
     }
-    [hs1Stock, hs2PrebuildStock, suiStock] = counts;
+    [hs1Stock, wattsonStock, wraithStock, hs2PrebuildStock, suiStock] = counts;
     inventoryState = "ready";
   } catch (err) {
-    hs1Stock = hs2PrebuildStock = suiStock = null;
+    hs1Stock = wattsonStock = wraithStock = hs2PrebuildStock = suiStock = null;
     inventoryState = "unavailable";
     console.warn("Could not refresh inventory", err);
   } finally {
@@ -631,31 +640,35 @@ async function mountPayPal(){
   pp.Buttons({
     style: { layout: "vertical", shape: "rect", label: "pay" },
     createOrder: async () => {
-      if (isPrebuildMode()) {
-        if (!prebuildColor || !prebuildStick || !prebuildCap) {
-          toast("Select a Soft Touch color, Joystick module, and Stick caps first.");
+      let orderBody;
+      if(mode==="sales"){
+        const variant=SALE_VARIANTS.find(x=>x.id===saleVariant);
+        if(!variant){
+          toast("Select one of the two HS1 clearance builds first.");
           throw new Error("Incomplete build");
         }
-      } else {
+        if(!hasInventoryStock(variant.sku)){
+          toast(inventoryState==="ready"
+            ? `${variant.shell} is out of stock.`
+            : "Could not verify HS1 stock. Please refresh and try again.");
+          throw new Error(`${variant.sku} inventory unavailable`);
+        }
+        orderBody={mode:"sales",saleVariant:variant.id};
+      }else{
         const { L } = renderSummary();
-        if (!L.length || !STEPS.every((_, i) => stepDone(i))) {
+        if(!L.length || !STEPS.every((_, i) => stepDone(i))){
           toast("Finish all required steps first.");
           throw new Error("Incomplete build");
         }
-      }
-      const requiredSku = isHS1Prebuild() ? "hs1"
-        : mode==="prebuild" ? "hs2_prebuild"
-        : mode==="custom" && sel.board==="hs2" ? "hs2_prebuild"
-        : mode==="custom" && sel.board==="sui" ? "sui"
-        : null;
-      if (requiredSku && !hasInventoryStock(requiredSku)) {
-        const productName = requiredSku==="hs1" ? "Hyper Strike"
-          : requiredSku==="hs2_prebuild" ? "Hyper Strike 2"
-          : "DS4 Sui";
-        toast(inventoryState==="ready"
-          ? `${productName} is out of stock.`
-          : `Could not verify ${productName} stock. Please refresh and try again.`);
-        throw new Error(`${requiredSku} inventory unavailable`);
+        const requiredSku=sel.board==="hs2"?"hs2_prebuild":sel.board==="sui"?"sui":null;
+        if(requiredSku && !hasInventoryStock(requiredSku)){
+          const productName=requiredSku==="hs2_prebuild"?"Hyper Strike 2":"DS4 Sui";
+          toast(inventoryState==="ready"
+            ? `${productName} is out of stock.`
+            : `Could not verify ${productName} stock. Please refresh and try again.`);
+          throw new Error(`${requiredSku} inventory unavailable`);
+        }
+        orderBody={mode:"custom",sel};
       }
       if (WORKER_URL.includes("YOUR-WORKER")) {
         toast("Please configure WORKER_URL first.");
@@ -664,7 +677,7 @@ async function mountPayPal(){
       const res = await fetch(`${WORKER_URL}/create-order`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(isPrebuildMode() ? { mode, prebuildColor, prebuildStick, prebuildCap, total: currentPrebuildPrice() } : { sel })
+        body: JSON.stringify(orderBody)
       });
       const data = await res.json();
       if (!res.ok || !data.id) {
@@ -688,14 +701,15 @@ async function mountPayPal(){
         const updated = setInventoryStock(d.sku, Number.isInteger(d.stockRemaining) && d.stockRemaining >= 0 ? d.stockRemaining : 0);
         if (!updated) {
           inventoryState = "unavailable";
-          hs1Stock = hs2PrebuildStock = suiStock = null;
+          hs1Stock = wattsonStock = wraithStock = hs2PrebuildStock = suiStock = null;
         }
         render();
+        refreshInventory();
         $("#toast").textContent = d.error || "Payment was captured, but stock ran out. Please contact us about a refund.";
       } else if (d.inventoryStatus === "UPDATE_FAILED") {
         // The payment may have completed while the inventory write failed; do not show stale counts.
         inventoryState = "unavailable";
-        hs1Stock = hs2PrebuildStock = suiStock = null;
+        hs1Stock = wattsonStock = wraithStock = hs2PrebuildStock = suiStock = null;
         render();
         $("#toast").textContent = d.error || "Payment was captured, but inventory needs attention. Please contact us.";
       } else if (d.status === "COMPLETED") {
@@ -703,9 +717,10 @@ async function mountPayPal(){
           if (setInventoryStock(d.sku, d.stockRemaining)) render();
           else {
             inventoryState = "unavailable";
-            hs1Stock = hs2PrebuildStock = suiStock = null;
+            hs1Stock = wattsonStock = wraithStock = hs2PrebuildStock = suiStock = null;
             render();
           }
+          refreshInventory();
         }
         $("#toast").textContent = "Payment received! PayPal order number: " + d.id + ". We'll contact you when your build is ready.";
       } else {
