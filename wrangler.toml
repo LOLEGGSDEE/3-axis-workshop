@@ -1,4 +1,4 @@
-name = "3axispaypalcheckout"
+name = "worker1"
 main = "worker.js"
 compatibility_date = "2026-12-10"
 
@@ -9,7 +9,4 @@ PAYPAL_ENV = "live"
 [[durable_objects.bindings]]
 name = "INVENTORY"
 class_name = "InventoryDO"
-
-[[migrations]]
-tag = "v1"
-new_sqlite_classes = [ "InventoryDO" ]
+script_name = "vectorforge"
