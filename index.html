@@ -462,6 +462,9 @@ function renderSaleSpec(item){
   if(item==="HML FPC"){
     return `<li class="featured-spec"><strong>HML FPC</strong><span class="feature-description">Direct-plug FPC locks securely into its connector, helping prevent loose contacts and dropouts.</span></li>`;
   }
+  if(item==="2 BBC Anti-Slip Dotted Round Rear Buttons"){
+    return `<li><strong>${item}</strong></li>`;
+  }
   return `<li>${item}</li>`;
 }
 
@@ -578,7 +581,7 @@ function renderSummary(){
     }
     const items = [
       `<li><span>${variant.shell}</span><span>${fmt(CLEARANCE_PRICE)}</span></li>`,
-      ...variant.specs.map(spec=>`<li><span>${spec}</span><span>Included</span></li>`)
+      ...variant.specs.map(spec=>`<li><span>${spec==="2 BBC Anti-Slip Dotted Round Rear Buttons"?`<strong>${spec}</strong>`:spec}</span><span>Included</span></li>`)
     ];
     $("#count").textContent = "(Final HS1 build)";
     $("#list").innerHTML = items.join("");
