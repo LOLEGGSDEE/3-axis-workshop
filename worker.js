@@ -42,7 +42,7 @@ const SALE_PRODUCTS = Object.freeze({
       "Default-Size Switches on Face Buttons, D-Pad, Bumpers, Triggers, Share&Option, Touchpad and Rear Buttons",
       "Tactile Switch for the PS Button",
       "HML FPC",
-      "2 BBC Anti-Slip Dotted Round Rear Buttons"
+      "2 Blade Paddle Rear Buttons"
     ]
   })
 });
