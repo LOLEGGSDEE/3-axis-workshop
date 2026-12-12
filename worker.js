@@ -13,7 +13,8 @@
 // Important: catalog entries with stock: 0 are blocked server-side. HS1 stock is
 // persisted in a Durable Object and decremented after PayPal capture completes.
 // This design does not reserve stock during checkout; simultaneous captures can
-// still require a manual refund if the final unit is sold.
+// still require a manual refund if the final unit is sold. Promo uses are separately
+// capped in the same Durable Object and counted only after a completed PayPal capture.
 
 const CURRENCY = "CAD";
 // HS1's existing shared stock counter remains at 2. Each one-off configuration
@@ -21,6 +22,13 @@ const CURRENCY = "CAD";
 // Keep hs2_prebuild as the shared Custom HS2 stock key and for historical orders.
 const INITIAL_STOCK = Object.freeze({ hs1: 2, hs2_prebuild: 10, sui: 10 });
 const SALE_PRICE = 360;
+const PROMO_CODES = Object.freeze({
+  OYANA: Object.freeze({ percentOff: 10, maxUses: 2 }),
+  ISCENTRAL: Object.freeze({ percentOff: 5, maxUses: 5 })
+});
+// Only an approved payment reserves a promo slot. The lease prevents an in-flight
+// PayPal capture from losing its slot; expired leases are reclaimed on later requests.
+const PROMO_CAPTURE_RESERVATION_TTL_MS = 60 * 60 * 1000;
 const SALE_PRODUCTS = Object.freeze({
   wattson: Object.freeze({
     sku: "hs1_wattson",
@@ -270,6 +278,74 @@ function computeBuild(rawSel) {
   return { items, total: (totalCents / 100).toFixed(2) };
 }
 
+function normalizePromoCode(value) {
+  if (value === null || value === undefined || value === "") return null;
+  if (typeof value !== "string") return undefined;
+  const code = value.trim().toUpperCase();
+  if (!code) return null;
+  return /^[A-Z0-9]{3,32}$/.test(code) ? code : undefined;
+}
+
+function moneyToCents(value) {
+  const amount = typeof value === "number" || typeof value === "string" ? Number(value) : NaN;
+  if (!Number.isFinite(amount) || amount < 0) return null;
+  const cents = Math.round(amount * 100);
+  return Number.isSafeInteger(cents) ? cents : null;
+}
+
+function makePromoQuote(codeValue, grossTotal) {
+  const promoCode = normalizePromoCode(codeValue);
+  if (promoCode === undefined) return { error: "Invalid promo code format.", code: "PROMO_INVALID" };
+  const grossCents = moneyToCents(grossTotal);
+  if (grossCents === null) return { error: "Invalid order total.", code: "INVALID_ORDER" };
+  if (!promoCode) {
+    return {
+      promoCode: null,
+      percentOff: 0,
+      grossTotal: (grossCents / 100).toFixed(2),
+      discountAmount: "0.00",
+      total: (grossCents / 100).toFixed(2)
+    };
+  }
+  const definition = PROMO_CODES[promoCode];
+  if (!definition) return { error: "Promo code not found.", code: "PROMO_INVALID" };
+  const discountCents = Math.round(grossCents * definition.percentOff / 100);
+  return {
+    promoCode,
+    percentOff: definition.percentOff,
+    grossTotal: (grossCents / 100).toFixed(2),
+    discountAmount: (discountCents / 100).toFixed(2),
+    total: ((grossCents - discountCents) / 100).toFixed(2)
+  };
+}
+
+function getCheckoutDetails(body) {
+  if (body.mode !== undefined && !["custom", "sales"].includes(body.mode)) {
+    return { error: "Invalid order mode." };
+  }
+  const isSale = body.mode === "sales";
+  const build = isSale ? computeClearanceSale(body.saleVariant) : computeBuild(body.sel);
+  if (build.error) return build;
+  const sku = isSale ? build.sku
+    : body.sel?.board === "hs2" ? "hs2_prebuild"
+    : body.sel?.board === "sui" ? "sui"
+    : null;
+  return { isSale, build, sku, mode: isSale ? "sales" : "custom" };
+}
+
+function cleanPromoState(raw, now = Date.now()) {
+  const used = Number.isInteger(raw?.used) && raw.used >= 0 ? raw.used : 0;
+  const reservations = {};
+  if (isRecord(raw?.reservations)) {
+    for (const [orderID, expiresAt] of Object.entries(raw.reservations)) {
+      if (typeof expiresAt === "number" && Number.isFinite(expiresAt) && expiresAt > now) {
+        reservations[orderID] = expiresAt;
+      }
+    }
+  }
+  return { used, reservations };
+}
+
 function corsHeaders() {
   return {
     "Access-Control-Allow-Origin": "*",
@@ -432,21 +508,115 @@ export class InventoryDO {
     if (url.pathname === "/record-order") {
       const orderID = typeof body.orderID === "string" ? body.orderID.trim() : "";
       const sku = body.sku === null ? null : hasInventorySku(body.sku) ? body.sku : undefined;
-      if (!orderID || orderID.length > 128 || sku === undefined) {
+      const promoCode = normalizePromoCode(body.promoCode);
+      const promoDefinition = promoCode ? PROMO_CODES[promoCode] : null;
+      const mode = ["sales", "custom"].includes(body.mode) ? body.mode : undefined;
+      const grossCents = moneyToCents(body.grossTotal);
+      const discountCents = moneyToCents(body.discountAmount);
+      const totalCents = moneyToCents(body.total);
+      const expectedDiscountCents = promoDefinition && grossCents !== null
+        ? Math.round(grossCents * promoDefinition.percentOff / 100)
+        : 0;
+      const items = Array.isArray(body.items) ? body.items.slice(0, 40).map(item => {
+        const priceCents = moneyToCents(item?.price);
+        return {
+          name: typeof item?.name === "string" ? item.name.slice(0, 127) : "Controller item",
+          price: priceCents === null ? "0.00" : (priceCents / 100).toFixed(2)
+        };
+      }) : [];
+      if (!orderID || orderID.length > 128 || sku === undefined || !mode ||
+          (promoCode !== null && (promoCode === undefined || !promoDefinition)) ||
+          grossCents === null || discountCents === null || totalCents === null ||
+          discountCents !== expectedDiscountCents || totalCents !== grossCents - discountCents) {
         return jsonResponse({ error: "Invalid inventory order record." }, 400);
       }
+      const total = (totalCents / 100).toFixed(2);
+      const grossTotal = (grossCents / 100).toFixed(2);
+      const discountAmount = (discountCents / 100).toFixed(2);
       const result = await this.ctx.storage.transaction(async tx => {
         const key = `order:${orderID}`;
         const existing = await tx.get(key);
         if (existing) {
-          return existing.sku === sku
+          return existing.sku === sku && existing.total === total &&
+            (existing.promoCode || null) === promoCode
             ? { ok: true, duplicate: true }
             : { ok: false, error: "Order inventory record already exists with different data." };
         }
-        await tx.put(key, { sku, state: "created", createdAt: Date.now() });
+        const record = {
+          sku,
+          mode,
+          total,
+          grossTotal,
+          discountAmount,
+          promoCode,
+          percentOff: promoDefinition?.percentOff || 0,
+          items,
+          state: "created",
+          createdAt: Date.now()
+        };
+        await tx.put(key, record);
         return { ok: true };
       });
       return jsonResponse(result, result.ok ? 200 : 409);
+    }
+
+    if (url.pathname === "/promo-status") {
+      const code = normalizePromoCode(body.code);
+      const definition = code ? PROMO_CODES[code] : null;
+      if (!code || code === undefined || !definition) {
+        return jsonResponse({ error: "Promo code not found.", code: "PROMO_INVALID" }, 400);
+      }
+      const now = Date.now();
+      const status = await this.ctx.storage.transaction(async tx => {
+        const key = `promo:${code}`;
+        const state = cleanPromoState(await tx.get(key), now);
+        await tx.put(key, state);
+        const reserved = Object.keys(state.reservations).length;
+        return {
+          used: state.used,
+          reserved,
+          maxUses: definition.maxUses,
+          remainingUses: Math.max(0, definition.maxUses - state.used - reserved)
+        };
+      });
+      return jsonResponse({ promoCode: code, percentOff: definition.percentOff, ...status });
+    }
+
+    if (url.pathname === "/reserve-promo") {
+      const orderID = typeof body.orderID === "string" ? body.orderID.trim() : "";
+      if (!orderID || orderID.length > 128) {
+        return jsonResponse({ error: "Invalid orderID." }, 400);
+      }
+      const now = Date.now();
+      const result = await this.ctx.storage.transaction(async tx => {
+        const orderKey = `order:${orderID}`;
+        const record = await tx.get(orderKey);
+        if (!record) return { ok: false, status: 404, error: "Order tracking record not found." };
+        if (!record.promoCode) return { ok: true, noPromo: true };
+        const definition = PROMO_CODES[record.promoCode];
+        if (!definition) return { ok: false, status: 409, error: "Stored promo code is invalid." };
+        const stateKey = `promo:${record.promoCode}`;
+        const state = cleanPromoState(await tx.get(stateKey), now);
+        if (state.reservations[orderID]) {
+          await tx.put(stateKey, state);
+          return { ok: true, duplicate: true };
+        }
+        const activeReservations = Object.keys(state.reservations).length;
+        if (state.used + activeReservations >= definition.maxUses) {
+          await tx.put(stateKey, state);
+          return {
+            ok: false,
+            status: 409,
+            code: "PROMO_LIMIT_REACHED",
+            error: "This promo code has reached its redemption limit. The order has not been charged."
+          };
+        }
+        state.reservations[orderID] = now + PROMO_CAPTURE_RESERVATION_TTL_MS;
+        await tx.put(stateKey, state);
+        return { ok: true, expiresAt: state.reservations[orderID] };
+      });
+      const status = result.ok ? 200 : result.status || 409;
+      return jsonResponse(result, status);
     }
 
     if (url.pathname === "/get-order") {
@@ -490,6 +660,18 @@ export class InventoryDO {
         }
         if (record.state === "out_of_stock_after_capture") {
           return { state: "out_of_stock", sku: record.sku, stockRemaining: 0 };
+        }
+        if (record.promoCode) {
+          const definition = PROMO_CODES[record.promoCode];
+          if (!definition) throw new Error("Stored promo code is invalid.");
+          const promoKey = `promo:${record.promoCode}`;
+          const promoState = cleanPromoState(await tx.get(promoKey));
+          if (!promoState.reservations[orderID]) {
+            return { state: "promo_reservation_missing", sku: record.sku };
+          }
+          delete promoState.reservations[orderID];
+          promoState.used += 1;
+          await tx.put(promoKey, promoState);
         }
         if (record.sku === null) {
           await tx.put(key, { ...record, state: "captured", capturedAt: Date.now() });
@@ -582,7 +764,7 @@ export default {
       return jsonResponse({ error: "Method not allowed" }, 405);
     }
 
-    if (url.pathname !== "/create-order" && url.pathname !== "/capture-order") {
+    if (!["/validate-promo", "/create-order", "/capture-order"].includes(url.pathname)) {
       return jsonResponse({ error: "Not found" }, 404);
     }
 
@@ -597,21 +779,49 @@ export default {
     }
 
     try {
-      if (url.pathname === "/create-order") {
-        if (body.mode !== undefined && !["custom", "sales"].includes(body.mode)) {
-          return jsonResponse({ error: "Invalid order mode." }, 400);
+      if (url.pathname === "/validate-promo") {
+        const details = getCheckoutDetails(body);
+        if (details.error) return jsonResponse({ error: details.error }, 400);
+        const quote = makePromoQuote(body.promoCode, details.build.total);
+        if (quote.error) return jsonResponse({ error: quote.error, code: quote.code }, 400);
+        if (!quote.promoCode) return jsonResponse({ error: "Enter a promo code.", code: "PROMO_REQUIRED" }, 400);
+        if (!env.INVENTORY) {
+          return jsonResponse({ error: "Promo redemption tracking is unavailable." }, 503);
         }
-        const isSale = body.mode === "sales";
-        const build = isSale ? computeClearanceSale(body.saleVariant) : computeBuild(body.sel);
-        if (build.error) return jsonResponse({ error: build.error }, 400);
+        const status = await inventoryRequest(env, "/promo-status", { code: quote.promoCode });
+        if (!status.response.ok) {
+          return jsonResponse({ error: status.data.error || "Could not verify this promo code." }, 503);
+        }
+        if (status.data.remainingUses < 1) {
+          return jsonResponse({
+            error: "This promo code has reached its redemption limit.",
+            code: "PROMO_LIMIT_REACHED"
+          }, 409);
+        }
+        return jsonResponse({ ...quote, remainingUses: status.data.remainingUses });
+      }
+
+      if (url.pathname === "/create-order") {
+        const details = getCheckoutDetails(body);
+        if (details.error) return jsonResponse({ error: details.error }, 400);
+        const { build, isSale, sku } = details;
+        const quote = makePromoQuote(body.promoCode, build.total);
+        if (quote.error) return jsonResponse({ error: quote.error, code: quote.code }, 400);
         if (!env.INVENTORY) {
           return jsonResponse({ error: "The INVENTORY Durable Object binding is not configured." }, 503);
         }
-
-        const sku = isSale ? build.sku
-          : body.sel?.board === "hs2" ? "hs2_prebuild"
-          : body.sel?.board === "sui" ? "sui"
-          : null;
+        if (quote.promoCode) {
+          const promoStatus = await inventoryRequest(env, "/promo-status", { code: quote.promoCode });
+          if (!promoStatus.response.ok) {
+            return jsonResponse({ error: "Could not verify promo availability." }, 503);
+          }
+          if (promoStatus.data.remainingUses < 1) {
+            return jsonResponse({
+              error: "This promo code has reached its redemption limit.",
+              code: "PROMO_LIMIT_REACHED"
+            }, 409);
+          }
+        }
         if (sku) {
           const inventory = await inventoryRequest(env, "/check-stock", { sku });
           if (!inventory.response.ok || !Number.isInteger(inventory.data.available) || inventory.data.available < 0) {
@@ -641,9 +851,12 @@ export default {
               description: description.slice(0, 127),
               amount: {
                 currency_code: CURRENCY,
-                value: build.total,
+                value: quote.total,
                 breakdown: {
-                  item_total: { currency_code: CURRENCY, value: build.total }
+                  item_total: { currency_code: CURRENCY, value: quote.grossTotal },
+                  ...(quote.promoCode ? {
+                    discount: { currency_code: CURRENCY, value: quote.discountAmount }
+                  } : {})
                 }
               },
               items: build.items
@@ -658,7 +871,16 @@ export default {
           }, status);
         }
 
-        const tracked = await inventoryRequest(env, "/record-order", { orderID: order.id, sku });
+        const tracked = await inventoryRequest(env, "/record-order", {
+          orderID: order.id,
+          sku,
+          mode: details.mode,
+          grossTotal: quote.grossTotal,
+          discountAmount: quote.discountAmount,
+          promoCode: quote.promoCode,
+          total: quote.total,
+          items: build.items.map(item => ({ name: item.name, price: item.unit_amount.value }))
+        });
         if (!tracked.response.ok) {
           return jsonResponse({
             error: "The PayPal order was created but could not be registered for inventory tracking. Please restart checkout."
@@ -707,8 +929,37 @@ export default {
             error: "Payment was captured, but inventory ran out during checkout. A refund is required."
           });
         }
-
         const { base, token } = await getPayPalAccessToken(env);
+        if (tracked.data.promoCode) {
+          const approvalResponse = await fetch(`${base}/v2/checkout/orders/${encodeURIComponent(orderID)}`, {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              Accept: "application/json"
+            }
+          });
+          const paypalOrder = await parseJsonResponse(approvalResponse);
+          if (!approvalResponse.ok) {
+            return jsonResponse({ error: paypalError(paypalOrder, "Could not verify PayPal order approval.") }, approvalResponse.status);
+          }
+          if (paypalOrder.status !== "APPROVED") {
+            return jsonResponse({ error: "PayPal approval is not complete; no promo redemption was reserved." }, 409);
+          }
+          const reservation = await inventoryRequest(env, "/reserve-promo", { orderID });
+          if (reservation.data.code === "PROMO_LIMIT_REACHED") {
+            return jsonResponse({
+              error: "This promo code has already reached its limit. The order was not charged; restart checkout without the code.",
+              code: "PROMO_LIMIT_REACHED",
+              orderNotCaptured: true
+            }, 409);
+          }
+          if (!reservation.response.ok) {
+            return jsonResponse({ error: reservation.data.error || "Could not reserve this promo redemption." }, reservation.response.status);
+          }
+          if (!reservation.data.ok) {
+            return jsonResponse({ error: reservation.data.error || "Could not reserve this promo redemption." }, 503);
+          }
+        }
+
         const response = await fetch(
           `${base}/v2/checkout/orders/${encodeURIComponent(orderID)}/capture`,
           {
@@ -761,6 +1012,15 @@ export default {
             sku: tracked.data.sku,
             error: "Payment was captured, but no inventory order record was found. Please contact support."
           });
+        }
+        if (inventory.data.state === "promo_reservation_missing") {
+          return jsonResponse({
+            id: capture.id,
+            status,
+            inventoryStatus: "UPDATE_FAILED",
+            sku: tracked.data.sku,
+            error: "Payment was captured but the promo redemption could not be finalized. Please contact VectorForge."
+          }, 503);
         }
         const inventoryStatus = inventory.data.state === "decremented"
           ? "UPDATED"
