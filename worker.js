@@ -177,9 +177,7 @@ const CATALOG = [
     ({ id: "padcap_" + pid, t: "Rear Button Cap (Position " + lab + ")", req: s => (s.padpos || []).includes(pid), show: s => (s.padpos || []).includes(pid), opts: [
       { id: "dotted", n: "Anti-Slip Dotted Button (8mm)", p: 0 },
       { id: "dsepaddle", n: "DSE-Style Paddle", p: 0 },
-      { id: "extround", n: "EXT Textured Round Button", p: 0 },
-      { id: "blade", n: "Blade Paddle", p: 0 },
-      { id: "bean", n: "Anti-Slip Bean Button", p: 0 }
+      { id: "blade", n: "Blade Paddle", p: 0 }
     ]})
   )
 ];
