@@ -23,7 +23,18 @@ body.custom-mode .hero{background:linear-gradient(135deg,#101923 0%,#142b35 58%,
 body.custom-mode .hero::before{background:radial-gradient(circle at 88% 18%,rgba(45,212,191,.34),transparent 45%),radial-gradient(circle at 14% 92%,rgba(56,189,248,.20),transparent 42%)}
 body.custom-mode .hero-mark svg{color:#5eead4}
 .layout{max-width:1200px;margin:0 auto;padding:16px 20px 24px;display:grid;grid-template-columns:1fr 340px;gap:22px;align-items:start}
-.mode-switch{display:inline-flex;flex-wrap:wrap;gap:8px;padding:5px;background:#131823;border:1px solid var(--line);border-radius:14px;margin-bottom:14px}
+.mode-header{display:flex;align-items:center;justify-content:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.mode-switch{display:inline-flex;flex-wrap:wrap;gap:8px;padding:5px;background:#131823;border:1px solid var(--line);border-radius:14px;margin-bottom:0}
+.promo-box{margin:4px 0 12px;padding:12px;border:1px solid #2c3549;border-radius:12px;background:#111722}
+.promo-label{display:block;margin-bottom:7px;color:#dce5f7;font-size:13px;font-weight:800}
+.promo-row{display:flex;gap:8px}
+.promo-row input{min-width:0;flex:1;padding:9px 11px;border:1px solid #36415a;border-radius:8px;background:#0b111b;color:var(--ink);font:inherit;text-transform:uppercase}
+.promo-row input::placeholder{text-transform:none;color:#79859b}
+.promo-row button{padding:8px 13px;white-space:nowrap}
+.promo-message{min-height:18px;margin:7px 0 0;color:#aeb8ca;font-size:12px}
+.promo-message.success{color:#6ee7b7}
+.promo-message.error{color:#fca5a5}
+.promo-savings{margin:-2px 0 8px;color:#6ee7b7;font-size:13px;font-weight:700}
 .mode-btn{border:0;border-radius:10px;padding:9px 16px;font-weight:700;font-size:14px;background:transparent;color:var(--muted);transition:background .15s ease,color .15s ease,transform .12s ease}
 .mode-btn:hover{color:var(--ink)}
 .mode-btn.active{background:linear-gradient(135deg,#4c74ff,#2f5bff);color:#fff;box-shadow:0 6px 14px rgba(47,91,255,.32)}
@@ -190,9 +201,11 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
 
 <div class="layout">
   <div>
-    <div class="mode-switch" role="tablist" aria-label="Build mode">
-      <button class="mode-btn active" id="mode-sales" data-mode="sales" role="tab" aria-selected="true">Sales</button>
-      <button class="mode-btn" id="mode-custom" data-mode="custom" role="tab" aria-selected="false">Custom Controller</button>
+    <div class="mode-header">
+      <div class="mode-switch" role="tablist" aria-label="Build mode">
+        <button class="mode-btn active" id="mode-sales" data-mode="sales" role="tab" aria-selected="true">Sales</button>
+        <button class="mode-btn" id="mode-custom" data-mode="custom" role="tab" aria-selected="false">Custom Controller</button>
+      </div>
     </div>
     <div class="tabs" id="tabs" role="tablist" aria-label="Steps"></div>
     <div class="card" id="stage"></div>
@@ -201,6 +214,16 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
     <h3>Your build <span id="count" style="font-weight:400;color:#8b95aa"></span></h3>
     <p class="currency-note" id="currency-note">All prices and payments are in CAD. Shipping is billed separately after your build is finished.</p>
     <ul id="list"></ul>
+    <form class="promo-box" id="promo-form">
+      <label class="promo-label" for="promo-code">Promo code</label>
+      <div class="promo-row">
+        <input id="promo-code" name="promoCode" type="text" maxlength="32" autocomplete="off" autocapitalize="characters" placeholder="Enter code">
+        <button class="btn ghost" id="promo-apply" type="submit">Apply</button>
+        <button class="btn ghost" id="promo-remove" type="button" hidden>Remove</button>
+      </div>
+      <p class="promo-message" id="promo-message" role="status" aria-live="polite">Applies to clearance and custom orders. A use counts only after successful payment.</p>
+    </form>
+    <div class="promo-savings" id="promo-savings" hidden></div>
     <div class="total"><span>Estimated total</span><b id="total">$0</b></div>
     <p class="ship-note">Shipping is not included. After your build is finished we will contact you to pay shipping.</p>
     <div id="toast" role="status"></div>
@@ -224,11 +247,11 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
   <details><summary>Turnaround time</summary><p>Custom controllers are built in the order orders are placed. We will ship your controller within 1 week after it is finished.</p></details>
   <details><summary>Shipping</summary><p>We ship worldwide. Your payment now covers the build only. When your controller is finished and packed, we contact you to pay shipping, then ship it with tracking. International orders may be subject to local import duties and taxes. These are not included in the price and are the customer's responsibility.</p></details>
   <details><summary>Warranty</summary><p>3-month warranty on the whole controller.</p></details>
-  <details><summary>Contact Us</summary><p><a href="/cdn-cgi/l/email-protection#3741525443584551584550525458594345585b5b524577505a565e5b1954585a"><span class="__cf_email__" data-cfemail="b3c5d6d0c7dcc1d5dcc1d4d6d0dcddc7c1dcdfdfd6c1f3d4ded2dadf9dd0dcde">[email&#160;protected]</span></a></p></details>
+  <details><summary>Contact Us</summary><p><a href="mailto:vectorforgecontroller@gmail.com">vectorforgecontroller@gmail.com</a></p></details>
 </section>
 <footer>Copyright &copy; 2026 VectorForge. All rights reserved.</footer>
 
-<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+<script>
 const SHOP = { name:"VectorForge", email:"vectorforgecontroller@gmail.com", contact:"vectorforgecontroller@gmail.com" };  // CAD; shipping is billed separately after the build, not at checkout
 
 const rearQty = c => +(c.sel.pad||"n0").slice(1);
@@ -368,6 +391,7 @@ const sel = {};
 let cur = 0;
 let mode = "sales";
 let saleVariant = "";
+let appliedPromo = null;
 // Tracked products remain unavailable until the server returns verified inventory counts.
 let inventoryState = "loading";
 let hs1Stock = null;
@@ -568,13 +592,34 @@ function lines(){
   return out;
 }
 
+function renderPromoAdjustedTotal(grossCAD, displayGross = grossCAD * EXCHANGE_RATES[currency]){
+  const grossCents = Math.max(0, Math.round(Number(grossCAD) * 100));
+  const percentOff = Number(appliedPromo?.percentOff) || 0;
+  const discountCents = Math.round(grossCents * percentOff / 100);
+  const discountCAD = discountCents / 100;
+  const displayDiscount = discountCAD * EXCHANGE_RATES[currency];
+  $("#total").textContent = CURRENCY_SYMBOLS[currency] + formatAmount(roundCurrency(Math.max(0, displayGross - displayDiscount)));
+  const savings = $("#promo-savings");
+  if(appliedPromo && discountCents > 0){
+    savings.hidden = false;
+    savings.textContent = `${appliedPromo.code} — ${percentOff}% off · Save ${fmt(discountCAD)}`;
+    const message=$("#promo-message");
+    message.textContent=`${appliedPromo.code} applied — ${percentOff}% off. Current savings: ${fmt(discountCAD)}. Redemption is confirmed when payment completes.`;
+    message.classList.add("success");
+    message.classList.remove("error");
+  }else{
+    savings.hidden = true;
+    savings.textContent = "";
+  }
+}
+
 function renderSummary(){
-  if(mode==="sales"){
+  if(mode==="sales"){ 
     const variant = SALE_VARIANTS.find(x=>x.id===saleVariant);
     if(!variant){
       $("#count").textContent = "(Clearance Sale)";
       $("#list").innerHTML = `<li class="empty">Select one of the two final HyperStrike builds.</li>`;
-      $("#total").textContent = fmt(0);
+      renderPromoAdjustedTotal(0,0);
       return {L:[],total:0};
     }
     const items = [
@@ -583,14 +628,14 @@ function renderSummary(){
     ];
     $("#count").textContent = "(Final HS1 build)";
     $("#list").innerHTML = items.join("");
-    $("#total").textContent = fmt(CLEARANCE_PRICE);
+    renderPromoAdjustedTotal(CLEARANCE_PRICE);
     return {L:[{g:"clearance_sale",o:variant.id,label:`Hyper Strike HS1 — ${variant.shell}`,p:CLEARANCE_PRICE}],total:CLEARANCE_PRICE};
   }
   const L = lines(), total = L.reduce((a,b)=>a+b.p,0);
   $("#count").textContent = L.length ? `(${L.length} items)` : "";
   $("#list").innerHTML = L.length ? L.map(l=>`<li><span>${l.label}</span><span>${l.p?fmt(l.p):"Free"} <button data-rm="${l.g}|${l.o}" aria-label="Remove">×</button></span></li>`).join("") : `<li class="empty">Nothing selected yet.</li>`;
   const displayTotal = currency==="CAD" ? L.reduce((sum,l)=>sum+roundCurrency(l.p*EXCHANGE_RATES[currency]),0) : total*EXCHANGE_RATES[currency];
-  $("#total").textContent = CURRENCY_SYMBOLS[currency]+formatAmount(roundCurrency(displayTotal));
+  renderPromoAdjustedTotal(total,displayTotal);
   return {L,total};
 }
 function render(){ prune(); renderStage(); renderSummary(); }
@@ -635,11 +680,74 @@ const toast = m => { $("#toast").textContent=m; setTimeout(()=>$("#toast").textC
 
 render();
 
+function currentCheckoutBody(){
+  if(mode==="sales"){
+    const variant=SALE_VARIANTS.find(item=>item.id===saleVariant);
+    return variant ? {mode:"sales",saleVariant:variant.id} : null;
+  }
+  return {mode:"custom",sel:JSON.parse(JSON.stringify(sel))};
+}
+function setPromoMessage(message,state=""){
+  const element=$("#promo-message");
+  element.textContent=message;
+  element.classList.toggle("success",state==="success");
+  element.classList.toggle("error",state==="error");
+}
+function clearAppliedPromo(message="Promo code removed.",state=""){
+  appliedPromo=null;
+  $("#promo-code").value="";
+  $("#promo-remove").hidden=true;
+  renderSummary();
+  setPromoMessage(message,state);
+}
+
+$("#promo-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const code=$("#promo-code").value.trim().toUpperCase();
+  if(!code){ setPromoMessage("Enter a promo code.","error"); return; }
+  appliedPromo=null;
+  $("#promo-remove").hidden=true;
+  renderSummary();
+  const checkoutBody=currentCheckoutBody();
+  if(!checkoutBody){ setPromoMessage("Select a clearance build first.","error"); return; }
+  const button=$("#promo-apply");
+  button.disabled=true;
+  setPromoMessage("Checking promo code…");
+  try{
+    const response=await fetch(`${WORKER_URL}/validate-promo`,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({...checkoutBody,promoCode:code})
+    });
+    const result=await response.json();
+    if(!response.ok) throw Object.assign(new Error(result.error||"Could not validate promo code."),{code:result.code});
+    appliedPromo={code:result.promoCode,percentOff:Number(result.percentOff)};
+    $("#promo-code").value=result.promoCode;
+    $("#promo-remove").hidden=false;
+    const remaining=Number(result.remainingUses)||0;
+    setPromoMessage(`${result.promoCode} applied — ${result.percentOff}% off. Save ${fmt(Number(result.discountAmount))}; ${remaining} redemption${remaining===1?"":"s"} remaining.`,"success");
+    renderSummary();
+  }catch(error){
+    setPromoMessage(error?.message||"Could not validate promo code.","error");
+  }finally{
+    button.disabled=false;
+  }
+});
+$("#promo-remove").addEventListener("click",()=>clearAppliedPromo());
+$("#promo-code").addEventListener("input",()=>{
+  if(appliedPromo && $("#promo-code").value.trim().toUpperCase()!==appliedPromo.code){
+    appliedPromo=null;
+    $("#promo-remove").hidden=true;
+    renderSummary();
+    setPromoMessage("Code changed. Apply it to recalculate the total.");
+  }
+});
+
 const PAYPAL_CLIENT_ID = "BAAZ-h20VJmdKE98IkcHpQv3eo57D8-ONdmIHnjFXa-COEn5r_ZP2bdOaqOJKCS9eOnsU0jbYLyyOWAK-o";
 // 部署 worker.js 后，把下面的地址替换成你的 Cloudflare Worker 地址（例如 https://3axis-pay.你的子域名.workers.dev）
 const WORKER_URL = "https://vectorforge.paypalcheckout.workers.dev";
 
-async function refreshInventory(){
+async function refreshInventory(){ 
   inventoryState = "loading";
   hs1Stock = wattsonStock = wraithStock = hs2PrebuildStock = suiStock = null;
   render();
@@ -722,6 +830,7 @@ async function mountPayPal(){
         toast("Please configure WORKER_URL first.");
         throw new Error("WORKER_URL not configured");
       }
+      if(appliedPromo) orderBody.promoCode=appliedPromo.code;
       const res = await fetch(`${WORKER_URL}/create-order`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -729,6 +838,10 @@ async function mountPayPal(){
       });
       const data = await res.json();
       if (!res.ok || !data.id) {
+        if(data.code==="PROMO_LIMIT_REACHED"){
+          clearAppliedPromo(data.error||"This promo code has reached its redemption limit.","error");
+          throw new Error("PROMO_LIMIT_REACHED");
+        }
         toast(data.error || "Could not create order.");
         throw new Error(data.error || "Create order failed");
       }
@@ -742,6 +855,10 @@ async function mountPayPal(){
       });
       const d = await res.json();
       if (!res.ok || !d.id) {
+        if(d.code==="PROMO_LIMIT_REACHED"){
+          clearAppliedPromo(d.error||"This promo code has reached its redemption limit.","error");
+          throw new Error("PROMO_LIMIT_REACHED");
+        }
         toast(d.error || "Payment capture failed.");
         throw new Error(d.error || "Capture failed");
       }
@@ -774,10 +891,17 @@ async function mountPayPal(){
       } else {
         $("#toast").textContent = "PayPal returned status " + (d.status || "UNKNOWN") + ". We'll confirm payment before starting your build.";
       }
+      if (d.status === "COMPLETED" && appliedPromo) {
+        setPromoMessage(`${appliedPromo.code} redemption confirmed.`,"success");
+      }
     },
     onError: (err) => {
       const message = String(err);
       if (message.includes("Incomplete build") || message.includes("inventory unavailable")) return;
+      if (message.includes("PROMO_LIMIT_REACHED")) {
+        toast("Promo limit reached. The order was not charged; the code has been cleared. Select PayPal again to retry at the regular price.");
+        return;
+      }
       toast("We could not confirm the payment. Check your PayPal activity before retrying, or contact us.");
     }
   }).render("#paypal-btn");
