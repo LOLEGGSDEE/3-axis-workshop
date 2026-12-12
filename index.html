@@ -181,7 +181,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
     <div class="hl-thumb"><img src="./hml_direct_plug_fpc.jpg" alt="HML direct-plug FPC"></div>
     <div>
       <span class="hl-tag">Direct-Plug FPC</span>
-      <h2>HML Direct-Plug FPC/h2>
+      <h2>HML Direct-Plug FPC</h2>
       <p>Built with an HML direct-plug FPC instead of pressure-contact pads — locking securely into the connector to prevent loose contacts and dropouts.</p>
     </div>
   </article>
@@ -392,7 +392,7 @@ const SALE_VARIANTS = [
     "Default-Size Switches on Face Buttons, D-Pad, Bumpers, Triggers, Share&Option, Touchpad and Rear Buttons",
     "Tactile Switch for the PS Button",
     "HML FPC",
-    "2 BBC Anti-Slip Dotted Round Rear Buttons"
+    "2 Blade Paddle Rear Buttons"
   ]}
 ];
 const inventoryStock = sku => ({
@@ -581,7 +581,7 @@ function renderSummary(){
     }
     const items = [
       `<li><span>${variant.shell}</span><span>${fmt(CLEARANCE_PRICE)}</span></li>`,
-      ...variant.specs.map(spec=>`<li><span>${spec==="2 BBC Anti-Slip Dotted Round Rear Buttons"?`<strong>${spec}</strong>`:spec}</span><span>Included</span></li>`)
+      ...variant.specs.map(spec=>`<li><span>${spec==="2 Blade Paddle Rear Buttons"?`<strong>${spec}</strong>`:spec}</span><span>Included</span></li>`)
     ];
     $("#count").textContent = "(Final HS1 build)";
     $("#list").innerHTML = items.join("");
@@ -638,7 +638,7 @@ const toast = m => { $("#toast").textContent=m; setTimeout(()=>$("#toast").textC
 render();
 
 const PAYPAL_CLIENT_ID = "BAAZ-h20VJmdKE98IkcHpQv3eo57D8-ONdmIHnjFXa-COEn5r_ZP2bdOaqOJKCS9eOnsU0jbYLyyOWAK-o";
-//Paypal client id and worker url put it here
+// 部署 worker.js 后，把下面的地址替换成你的 Cloudflare Worker 地址（例如 https://3axis-pay.你的子域名.workers.dev）
 const WORKER_URL = "https://vectorforge.paypalcheckout.workers.dev";
 
 async function refreshInventory(){
